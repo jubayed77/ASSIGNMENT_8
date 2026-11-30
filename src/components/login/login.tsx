@@ -2,12 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Toaster, toast } from "@/components/ui/toast";
+import { authClient } from "@/lib/auth-client";
 
 const ERROR_MESSAGE = "Incorrect email or password. Please try again.";
 
@@ -35,14 +37,22 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 const LoginPage = () => {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(ERROR_MESSAGE);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
 
-    if (!email.trim() || !password.trim()) {
+    const { error: signInError } = await authClient.signIn.email({ email, password });
+
+    setIsSubmitting(false);
+
+    if (signInError) {
       setError(ERROR_MESSAGE);
       toast.add({
         type: "error",
@@ -52,38 +62,41 @@ const LoginPage = () => {
       return;
     }
 
-    setError(null);
     toast.add({
       type: "success",
       title: "Welcome back",
       description: "You have signed in successfully.",
     });
+    router.push("/");
+    router.refresh();
   };
 
   return (
     <Toaster>
-      <main className="flex flex-1 justify-center bg-slate-50 px-4 py-12">
-        <div className="mx-auto w-full max-w-[400px]">
-          <p className="text-sm font-medium text-blue-600">Member sign in</p>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight text-slate-900">
+      <main className="flex flex-1 justify-center bg-slate-50 px-4 py-10 sm:px-6 sm:py-16 dark:bg-slate-950">
+        <div className="w-full max-w-[400px]">
+          <p className="text-xs font-medium uppercase tracking-wide text-blue-600 sm:text-sm dark:text-blue-400">
+            Member sign in
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
             Welcome back
           </h1>
-          <p className="mt-3 mb-6 text-sm text-gray-500">
+          <p className="mt-3 mb-6 text-sm text-gray-500 dark:text-slate-400">
             Log in to borrow, add and manage your books.
           </p>
 
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleLoginSubmit} noValidate>
             {error && (
               <div
                 role="alert"
-                className="mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-600"
+                className="mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-600 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
               >
                 {error}
               </div>
             )}
 
             <div>
-              <Label htmlFor="email" className="mb-1.5 text-slate-700">
+              <Label htmlFor="email" className="mb-1.5 text-slate-700 dark:text-slate-200">
                 Email
               </Label>
               <Input
@@ -92,7 +105,7 @@ const LoginPage = () => {
                 type="email"
                 autoComplete="email"
                 placeholder="nusrat@example.com"
-                className="h-10 rounded-md border-gray-300 bg-white"
+                className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -102,7 +115,7 @@ const LoginPage = () => {
             </div>
 
             <div className="mt-4">
-              <Label htmlFor="password" className="mb-1.5 text-slate-700">
+              <Label htmlFor="password" className="mb-1.5 text-slate-700 dark:text-slate-200">
                 Password
               </Label>
               <Input
@@ -111,7 +124,7 @@ const LoginPage = () => {
                 type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"
-                className="h-10 rounded-md border-gray-300 bg-white"
+                className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
@@ -121,7 +134,7 @@ const LoginPage = () => {
               <div className="mt-2 flex justify-end">
                 <Link
                   href="/forgot-password"
-                  className="text-sm text-blue-600 hover:underline"
+                  className="text-sm text-blue-600 hover:underline dark:text-blue-400"
                 >
                   Forget Password?
                 </Link>
@@ -130,9 +143,10 @@ const LoginPage = () => {
 
             <Button
               type="submit"
-              className="mt-4 h-auto w-full rounded-md bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700"
+              disabled={isSubmitting}
+              className="mt-4 h-11 w-full rounded-md bg-blue-600 px-4 font-medium text-white hover:bg-blue-700 sm:h-10 dark:bg-blue-600"
             >
-              Log in
+              {isSubmitting ? "Logging in..." : "Log in"}
             </Button>
           </form>
 
@@ -145,7 +159,7 @@ const LoginPage = () => {
           <Button
             type="button"
             variant="outline"
-            className="h-auto w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 py-2.5 font-medium text-slate-800 hover:bg-slate-50"
+            className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             onClick={() =>
               toast.add({
                 type: "info",
@@ -158,10 +172,10 @@ const LoginPage = () => {
             Continue with Google
           </Button>
 
-          <p className="mt-6 text-center text-sm text-gray-500">
+          <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
             New to BookNook?{" "}
-            <Link href="/register" className="text-blue-600 hover:underline">
-              Register
+            <Link href="/signup" className="text-blue-600 hover:underline dark:text-blue-400">
+              SignUp
             </Link>
           </p>
         </div>

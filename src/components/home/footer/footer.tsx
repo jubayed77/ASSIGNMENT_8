@@ -60,12 +60,12 @@ const socialLinks = [
 const FooterPage = () => {
     return (
         <footer className="mt-auto bg-[#0f1733] text-slate-300">
-            <div className="mx-auto w-full max-w-[1400px] px-4 pt-12 pb-8 sm:px-6">
-                <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+            <div className="mx-auto w-full max-w-[1400px] px-4 pt-10 pb-8 sm:px-6 sm:pt-12 lg:px-8">
+                <div className="grid gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-[2fr_1fr_1fr]">
                     {/* Brand */}
                     <div className="sm:col-span-2 lg:col-span-1">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/30">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/30">
                                 <BookOpen className="size-5" strokeWidth={2.4} aria-hidden="true" />
                             </span>
                             <span className="text-xl font-bold tracking-tight text-white">
@@ -78,12 +78,12 @@ const FooterPage = () => {
                     </div>
 
                     {/* Contact */}
-                    <div>
-                        <p className="text-base font-bold text-white">Contact</p>
-                        <div className="mt-4 space-y-2.5 text-base text-slate-300">
+                    <div className="min-w-0">
+                        <p className="text-sm font-bold text-white sm:text-base">Contact</p>
+                        <div className="mt-4 space-y-2.5 text-sm text-slate-300 sm:text-base">
                             {contactItems.map((item) =>
                                 item.href ? (
-                                    <p key={item.label}>
+                                    <p key={item.label} className="break-words">
                                         <a
                                             href={item.href}
                                             className="transition-colors hover:text-white"
@@ -100,8 +100,8 @@ const FooterPage = () => {
 
                     {/* Social */}
                     <div>
-                        <p className="text-base font-bold text-white">Follow us</p>
-                        <div className="mt-4 flex gap-3">
+                        <p className="text-sm font-bold text-white sm:text-base">Follow us</p>
+                        <div className="mt-4 flex flex-wrap gap-3">
                             {socialLinks.map((social) => (
                                 <a
                                     key={social.label}
@@ -119,8 +119,8 @@ const FooterPage = () => {
                 </div>
 
                 {/* Divider + copyright */}
-                <div className="mt-10 border-t border-slate-700/60 pt-6">
-                    <p className="text-sm text-slate-400">
+                <div className="mt-8 border-t border-slate-700/60 pt-6 sm:mt-10">
+                    <p className="text-xs text-slate-400 sm:text-sm">
                         © 2026 BookNook. All rights reserved.
                     </p>
                 </div>

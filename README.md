@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BookNook
+
+BookNook is a small online book library built with Next.js App Router. It provides a simple interface for browsing books, authentication screens, and account-focused pages like profile and book management.
+
+## Tech Stack
+
+- [Next.js 16](https://nextjs.org/) (App Router, Turbopack)
+- [React 19](https://react.dev/)
+- [TypeScript](https://www.typescriptlang.org/) (strict mode)
+- [Tailwind CSS v4](https://tailwindcss.com/)
+- [shadcn/ui](https://ui.shadcn.com/) with Base UI primitives
+- [better-auth](https://www.better-auth.com/) for authentication
+- [MongoDB](https://www.mongodb.com/) adapter setup for auth data
 
 ## Getting Started
 
-First, run the development server:
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the project root and add the values required by your auth/database setup, for example:
+
+```env
+MONGODB_URL=
+BETTER_AUTH_URL=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+```
+
+> Note: The repository currently includes auth/database wiring, but you must provide valid environment values before those features work.
+
+### 3. Run the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Available Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` - Start the development server
+- `npm run build` - Create a production build
+- `npm run start` - Start the production server
+- `npm run lint` - Run ESLint
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+src/
+  app/                  # App Router routes and layouts
+    add-Books/          # Add book page
+    login/              # Login page
+    profile/            # User profile page
+    signup/             # Signup page
+  components/
+    home/               # Home/navbar/profile/footer/banner components
+    login/              # Login form
+    signup/             # Signup form
+    ui/                 # Shared UI primitives
+  lib/                  # Auth and utility helpers
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Current Features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Responsive navigation bar with theme toggle
+- Authentication UI (login/signup) using `better-auth` client
+- User menu with profile navigation and logout
+- Profile page showing signed-in user details
+- Add Book form UI
+- Shared UI component library under `src/components/ui`
 
-## Deploy on Vercel
+## Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Some routes/folders may be scaffolded and still evolving.
+- There is no automated test suite configured in this project yet.
+- Before finishing changes, run:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```

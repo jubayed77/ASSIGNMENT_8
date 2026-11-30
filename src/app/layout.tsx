@@ -31,10 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={cn("h-full", playfair.variable, inter.variable, "font-sans", geist.variable)}
     >
-      <body className="min-h-full flex flex-col">
-    <NavBarpage></NavBarpage>
-        {children}
-        <FooterPage></FooterPage>
+      <body className="flex min-h-full flex-col">
+        <NavBarpage />
+        <div className="flex flex-1 flex-col">{children}</div>
+        <FooterPage />
       </body>
     </html>
   );
