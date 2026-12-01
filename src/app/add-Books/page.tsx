@@ -87,7 +87,7 @@ export default function AddBookPage() {
           Add a Book
         </h1>
         <p className="mt-3 text-base text-[#5A554A]">
-          Share a book with the BookNook community.
+          Share a book with the BookNook communit.
         </p>
 
         <Card className="mt-10 w-full overflow-hidden rounded-2xl border-[#E8E2D5] bg-white shadow-sm">
