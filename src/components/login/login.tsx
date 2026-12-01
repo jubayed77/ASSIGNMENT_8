@@ -10,10 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Toaster, toast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
+import type { GoogleIconProps } from "@/types";
 
 const ERROR_MESSAGE = "Incorrect email or password. Please try again.";
 
-function GoogleIcon({ className }: { className?: string }) {
+function GoogleIcon({ className }: GoogleIconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
       <path

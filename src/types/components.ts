@@ -5,6 +5,7 @@
  * from any component).
  */
 import type { IconType } from "react-icons";
+import type { Book } from "./book";
 import type { CoverArtShape } from "./ui";
 
 /* ------------------------------------------------------------------ shared */
@@ -142,3 +143,11 @@ export type SignUpFormData = {
     password: string;
     photoUrl: string;
 };
+
+/* ------------------------------------------------------- all-books (list/detail) */
+
+/** `src/components/all-books/AllBooksClient.tsx`. */
+export type AllBooksClientProps = { books: Book[] };
+
+/** `src/components/all-books/BookDetailsClient.tsx`. */
+export type BookDetailsClientProps = { id: string; book: Book };

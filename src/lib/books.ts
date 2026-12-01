@@ -14,27 +14,10 @@
  *                                               from a Server Action / Route Handler
  */
 
-/** Shared book shape returned by the external library API. */
-export type Book = {
-    _id?: string;
-    id?: string;
-    title?: string;
-    author?: string;
-    category?: string;
-    genre?: string;
-    imageUrl?: string;
-    image?: string;
-    description?: string;
-    copies?: number | string;
-    borrowed?: number | string;
-    copiesLeft?: number | string;
-    borrowCount?: number;
-    price?: number | string;
-    year?: number | string;
-    userName?: string;
-    userEmail?: string;
-    added_by?: string;
-};
+import type { Book } from "@/types";
+
+/** Shared book shape returned by the external library API (canonical: `@/types`). */
+export type { Book };
 
 const SERVER_URI = process.env.NEXT_PUBLIC_SERVER_URI ?? "";
 

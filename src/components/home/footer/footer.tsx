@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { IconType } from "react-icons";
 import {
     FaBookOpen,
     FaFacebookF,
@@ -10,15 +9,16 @@ import {
     FaXTwitter,
 } from "react-icons/fa6";
 import { FiMail, FiMapPin, FiPhone } from "react-icons/fi";
+import type { ContactItem, FooterLink, SocialLink } from "@/types";
 
-const quickLinks = [
+const quickLinks: FooterLink[] = [
     { label: "Home", href: "/" },
     { label: "All Books", href: "/all-books" },
     { label: "New Arrivals", href: "/#new-arrivals" },
     { label: "Add Book", href: "/add-Books" },
 ];
 
-const categories = [
+const categories: FooterLink[] = [
     { label: "Fiction", href: "/all-books?category=Fiction" },
     { label: "Science Fiction", href: "/all-books?category=Science+Fiction" },
     { label: "History", href: "/all-books?category=History" },
@@ -26,7 +26,7 @@ const categories = [
 ];
 
 // Replace the X, Instagram and LinkedIn URLs with your own profile links.
-const socialLinks: { label: string; href: string; icon: IconType }[] = [
+const socialLinks: SocialLink[] = [
     {
         label: "Facebook",
         href: "https://www.facebook.com/MD9JUBAYED/?viewas=100000686899395",
@@ -46,12 +46,6 @@ const socialLinks: { label: string; href: string; icon: IconType }[] = [
         icon: FaGithub,
     },
 ];
-
-type ContactItem = {
-    label: string;
-    icon: IconType;
-    href?: string;
-};
 
 const contactItems: ContactItem[] = [
     { label: "Dhaka, Bangladesh", icon: FiMapPin },

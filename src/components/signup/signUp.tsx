@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/lib/auth-client";
+import type { GoogleIconProps, SignUpFormData } from "@/types";
 
-function GoogleIcon({ className }: { className?: string }) {
+function GoogleIcon({ className }: GoogleIconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -53,12 +54,7 @@ const SignUpPage = () => {
     }
 
     const formData = new FormData(e.currentTarget);
-    const user = Object.fromEntries(formData.entries()) as {
-      name: string;
-      email: string;
-      password: string;
-      photoUrl: string;
-    };
+    const user = Object.fromEntries(formData.entries()) as SignUpFormData;
 
     const { data, error } = await authClient.signUp.email({
       name: user.name,

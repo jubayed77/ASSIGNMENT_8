@@ -14,7 +14,7 @@ import {
     type CarouselApi,
 } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
-import type { BannerControlsProps, BannerSlide, BannerSlideCta } from "@/types";
+import type { BannerControlsProps, BannerSlide } from "@/types";
 
 const slides: BannerSlide[] = [
     {

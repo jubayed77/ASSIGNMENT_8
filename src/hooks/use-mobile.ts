@@ -1,4 +1,5 @@
 import * as React from "react"
+import type { UseIsMobile } from "@/types"
 
 const MOBILE_BREAKPOINT = 768
 
@@ -18,7 +19,7 @@ function getServerMobileSnapshot() {
   return false
 }
 
-export function useIsMobile() {
+export const useIsMobile: UseIsMobile = () => {
   return React.useSyncExternalStore(
     subscribeToMatchMedia,
     getMobileSnapshot,

@@ -6,13 +6,12 @@ import { UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CoverArt from "@/components/shared/CoverArt";
 import ImageCard from "@/components/shared/ImageCard";
-import type { Book } from "@/lib/books";
+import type { AllBooksClientProps, BookFilter } from "@/types";
 
-const FILTERS = ["All", "Fiction", "Science", "History", "Kids", "Others"] as const;
-type Filter = (typeof FILTERS)[number];
+const FILTERS: readonly BookFilter[] = ["All", "Fiction", "Science", "History", "Kids", "Others"];
 
 /** Maps a book's category onto one of the filter pills shown above the grid. */
-const filterOf = (category?: string): Filter => {
+const filterOf = (category?: string): BookFilter => {
     switch ((category ?? "").trim().toLowerCase()) {
         case "fiction":
             return "Fiction";
@@ -40,8 +39,8 @@ const covers = [
 ] as const;
 
 /** Filterable book grid. Data is fetched + cached on the server and passed in. */
-export default function AllBooksClient({ books }: { books: Book[] }) {
-    const [active, setActive] = useState<Filter>("All");
+export default function AllBooksClient({ books }: AllBooksClientProps) {
+    const [active, setActive] = useState<BookFilter>("All");
 
     const visibleBooks = useMemo(
         () =>

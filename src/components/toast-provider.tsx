@@ -1,9 +1,10 @@
 "use client";
 
 import { Toaster } from "react-hot-toast";
+import type { ToastProviderProps } from "@/types";
 
 /** Mounts react-hot-toast globally so `toast()` calls actually render. */
-export default function ToastProvider() {
+export default function ToastProvider(_props?: ToastProviderProps) {
     return (
         <Toaster
             position="bottom-center"

@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 import { BookOpen, Menu, Moon, Sun, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
+import type { NavLink } from "@/types";
 
 // shadcn ui imports for avatar
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-const navLinks = [
+const navLinks: NavLink[] = [
     { label: "Home", href: "/" },
     { label: "All Books", href: "/all-books" },
     { label: "Add Book", href: "/add-Books" },
@@ -18,7 +19,7 @@ const navLinks = [
     { label: "My Borrows", href: "/my-borrows" },
 ];
 
-const authLinks = [
+const authLinks: NavLink[] = [
     { label: "Login", href: "/login" },
     { label: "Signup", href: "/signup" },
 ];

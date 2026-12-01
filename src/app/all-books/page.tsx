@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CoverArt from "@/components/shared/CoverArt";
 import ImageCard from "@/components/shared/ImageCard";
@@ -125,7 +124,7 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                 {/* Results */}
                 <div className="mt-8">
                     {isLoading ? (
-                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                             {skeletonKeys.map((key) => (
                                 <div
                                     key={key}
@@ -169,7 +168,7 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                             </p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                             {visibleBooks.map((book, index) => {
                                 const art = covers[index % covers.length];
                                 const title = book.title?.trim() || "Untitled";
@@ -181,17 +180,21 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                                 return (
                                     <article
                                         key={bookId}
-                                        className="flex flex-col rounded-2xl border border-slate-200 bg-white p-2.5 transition-shadow hover:shadow-[0_12px_30px_-18px_rgba(15,23,42,0.45)] dark:border-slate-800 dark:bg-slate-900"
+                                        className="flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition-shadow hover:shadow-[0_12px_30px_-18px_rgba(15,23,42,0.45)] dark:border-slate-800 dark:bg-slate-900"
                                     >
-                                        {/* Cover — the whole cover links to the details page */}
+                                        {/* Cover — image, category pill, bottom overlay, links to details */}
                                         <Link
                                             href={detailsHref}
                                             aria-label={`View details for ${title}`}
                                             className={cn(
-                                                "relative block aspect-[4/3] overflow-hidden rounded-xl",
+                                                "relative block aspect-[4/3] w-full overflow-hidden",
                                                 cover ? "" : art.cover
                                             )}
                                         >
+                                            <span className="absolute top-3 left-3 z-30 inline-flex items-center rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-900 dark:bg-slate-900/90 dark:text-white">
+                                                {category}
+                                            </span>
+
                                             {cover ? (
                                                 <ImageCard
                                                     src={cover}
@@ -200,46 +203,29 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                                             ) : (
                                                 <CoverArt
                                                     shape={art.shape}
-                                                    title={title}
+                                                    title=""
                                                     ink={art.ink}
                                                 />
                                             )}
+
+                                            {/* Black semi-transparent overlay with title + author */}
+                                            <div className="absolute inset-x-0 bottom-0 z-20 bg-black/80 p-3">
+                                                <h2 className="line-clamp-2 text-sm leading-tight font-bold text-white uppercase">
+                                                    {title}
+                                                </h2>
+                                                <p className="mt-1 truncate text-xs text-slate-200">
+                                                    {book.author?.trim() || "Unknown author"}
+                                                </p>
+                                            </div>
                                         </Link>
 
-                                        {/* Meta */}
-                                        <div className="flex flex-1 flex-col px-1.5 pt-3.5 pb-1.5">
-                                            <span className="inline-flex w-fit items-center rounded-full bg-[#EEF1FE] px-2.5 py-1 text-[11px] font-medium text-[#3B56F5] dark:bg-[#2f44f5]/15 dark:text-[#a9b4ff]">
-                                                {category}
-                                            </span>
-
-                                            <h2 className="mt-2.5 text-[15px] leading-snug font-semibold text-slate-900 dark:text-white">
-                                                <Link
-                                                    href={detailsHref}
-                                                    className="hover:underline hover:underline-offset-2"
-                                                >
-                                                    {title}
-                                                </Link>
-                                            </h2>
-                                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                                by {book.author?.trim() || "Unknown author"}
-                                            </p>
-                                            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
-                                                <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
-                                                <span className="truncate">
-                                                    Added by{" "}
-                                                    <span className="font-medium text-slate-500 dark:text-slate-400">
-                                                        {book.userName?.trim() ||
-                                                            book.added_by?.trim() ||
-                                                            "BookNook reader"}
-                                                    </span>
-                                                </span>
-                                            </p>
-
+                                        {/* Full-width blue action button */}
+                                        <div className="mt-auto p-3">
                                             <Link
                                                 href={detailsHref}
-                                                className="mt-auto flex h-10 w-full items-center justify-center rounded-lg bg-slate-900 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                                                className="flex h-10 w-full items-center justify-center rounded-lg bg-blue-600 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                                             >
-                                                View Details
+                                                Details
                                             </Link>
                                         </div>
                                     </article>

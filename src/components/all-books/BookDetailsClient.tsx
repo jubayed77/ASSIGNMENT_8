@@ -5,15 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
-import type { Book } from "@/lib/books";
-
-type BorrowRecord = {
-    _id?: string;
-    bookId?: string;
-    userEmail?: string;
-    returned?: boolean;
-    borrowedAt?: string;
-};
+import type { Book, BookDetailsClientProps, BorrowRecord } from "@/types";
 
 const BORROW_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/borrow-book`;
 const RETURN_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/return-book`;
@@ -30,7 +22,7 @@ const toNumber = (value: number | string | undefined): number | null => {
  * + cached on the server and passed in; per-user borrow state and mutations
  * are handled here and are never cached.
  */
-export default function BookDetailsClient({ id, book: initialBook }: { id: string; book: Book }) {
+export default function BookDetailsClient({ id, book: initialBook }: BookDetailsClientProps) {
     const router = useRouter();
     const { data: session, isPending: isSessionPending } = authClient.useSession();
     const user = session?.user;
