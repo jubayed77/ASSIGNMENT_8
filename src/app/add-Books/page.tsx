@@ -1,13 +1,17 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { BookPlus, ImagePlus, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "react-hot-toast";
 
-import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -15,383 +19,219 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 
-const categories = [
-  "Fiction",
-  "Non-fiction",
-  "Science",
-  "History",
-  "Biography",
-  "Children",
-] as const;
-
-type FormState = {
-  title: string;
-  author: string;
-  category: (typeof categories)[number];
-  totalCopies: string;
-  description: string;
+const categoryLabels: Record<string, string> = {
+  Fiction: "Fiction",
+  "Non-fiction": "Non-fiction",
+  Science: "Science",
+  History: "History",
+  Biography: "Biography",
+  Children: "Kids",
 };
-
-type FieldErrors = Partial<Record<"title" | "author" | "totalCopies", string>>;
-
-const initialForm: FormState = {
-  title: "",
-  author: "",
-  category: "Fiction",
-  totalCopies: "1",
-  description: "",
-};
-
-const fieldClass =
-  "h-11 w-full rounded-lg border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 sm:h-10 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
-const invalidClass = "border-red-500 focus-visible:ring-red-500/30";
 
 export default function AddBookPage() {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewUrlRef = useRef<string | null>(null);
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [form, setForm] = useState<FormState>(initialForm);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [coverImageName, setCoverImageName] = useState<string | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const { data: session, isPending } = authClient.useSession();
+  const user = session?.user;
 
-  const hasChanges =
-    form.title !== initialForm.title ||
-    form.author !== initialForm.author ||
-    form.category !== initialForm.category ||
-    form.totalCopies !== initialForm.totalCopies ||
-    form.description !== initialForm.description ||
-    !!coverPreview;
-
-  const updateField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    if (key in errors) {
-      setErrors((prev) => ({ ...prev, [key as keyof FieldErrors]: undefined }));
-    }
-  };
-
-  const clearCoverImage = () => {
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = null;
-    }
-    setCoverImageName(null);
-    setCoverPreview(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const resetForm = () => {
-    setForm(initialForm);
-    setErrors({});
-    clearCoverImage();
-  };
-
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      clearCoverImage();
-      return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Cover image must be under 5 MB");
-      event.target.value = "";
-      return;
-    }
-
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-    }
-
-    const url = URL.createObjectURL(file);
-    previewUrlRef.current = url;
-    setCoverImageName(file.name);
-    setCoverPreview(url);
-  };
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const title = form.title.trim();
-    const author = form.author.trim();
-    const totalCopies = Number(form.totalCopies);
-
-    const nextErrors: FieldErrors = {};
-    if (!title) nextErrors.title = "Please enter the book title.";
-    if (!author) nextErrors.author = "Please enter the author's name.";
-    if (!Number.isInteger(totalCopies) || totalCopies < 1) {
-      nextErrors.totalCopies = "Enter 1 or more copies.";
-    }
-
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please fix the highlighted fields.");
+    if (!user) {
+      toast.error("Log in to add a book");
+      router.push("/login");
       return;
     }
 
-    // Backend/book API integration can be added here.
-    toast.success("Book details saved — ready to share!");
-    resetForm();
+    const formElement = event.currentTarget;
+    const formData = new FormData(formElement);
+    formData.append("userName", user.name || "");
+    formData.append("userEmail", user.email || "");
+
+    const payload = Object.fromEntries(formData.entries());
+    console.log("Book Data:", payload);
+
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URI}/add-book`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json().catch(() => null);
+      console.log(data);
+
+      if (!res.ok) {
+        throw new Error(data?.message || "Could not add the book");
+      }
+
+      toast.success(`Book added by ${user.name || "you"}!`);
+      formElement.reset();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not add the book"
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <main className="flex-1 bg-slate-50 px-3 py-6 sm:px-6 sm:py-12 lg:px-8 dark:bg-slate-950">
+    <main className="flex-1 bg-[#F9F6F0] px-4 py-12 md:py-16">
       <div className="mx-auto w-full max-w-3xl">
-        <div className="mb-6 sm:mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            Add a Book
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base dark:text-slate-400">
-            Add the essentials — you can leave the cover and description for later.
-          </p>
-        </div>
+        <h1 className="text-4xl font-bold tracking-tight text-[#1A1A1A] md:text-5xl">
+          Add a Book
+        </h1>
+        <p className="mt-3 text-base text-[#5A554A]">
+          Share a book with the BookNook community.
+        </p>
 
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="border-b border-slate-200 px-4 py-4 sm:px-8 sm:py-5 dark:border-slate-800">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/20">
-                <BookPlus className="size-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">Book details</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Fields marked * are required.</p>
+        <Card className="mt-10 w-full overflow-hidden rounded-2xl border-[#E8E2D5] bg-white shadow-sm">
+          {isPending ? (
+            <div className="flex items-center gap-3 border-b border-[#F1ECE3] px-6 py-4 md:px-8">
+              <div className="size-10 animate-pulse rounded-full bg-[#F1ECE3]" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-32 animate-pulse rounded bg-[#F1ECE3]" />
+                <div className="h-2.5 w-44 animate-pulse rounded bg-[#F1ECE3]" />
               </div>
             </div>
-          </div>
+          ) : user ? (
+            <div className="flex items-center gap-3 border-b border-[#F1ECE3] px-6 py-4 md:px-8">
+              <Avatar className="size-10 border border-[#E8E2D5]">
+                <AvatarImage src={user.image || ""} alt={user.name || "User"} />
+                <AvatarFallback className="bg-[#F1F6F2] font-semibold text-[#114D3B]">
+                  {user.name?.charAt(0).toUpperCase() || "U"}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#1A1A1A]">
+                  {user.name || "Unnamed user"}
+                </p>
+                <p className="truncate text-xs text-[#8A8478]">{user.email}</p>
+              </div>
+            </div>
+          ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className="px-4 py-5 sm:px-8 sm:py-8">
-            <div className="space-y-5 sm:space-y-6">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-                <div className="min-w-0">
-                  <Label htmlFor="title" className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-                    Book Title <span className="text-red-500">*</span>
+          <div className="p-6 md:p-8">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="sm:col-span-2 space-y-2">
+                  <Label htmlFor="title" className="text-sm font-semibold text-[#2B2B2B]">
+                    Book Title <span className="text-[#B4552D]">*</span>
                   </Label>
                   <Input
                     id="title"
                     name="title"
-                    type="text"
-                    value={form.title}
-                    onChange={(e) => updateField("title", e.target.value)}
-                    placeholder="e.g. The Quiet Orchard"
-                    autoComplete="off"
-                    className={cn(fieldClass, errors.title && invalidClass)}
-                    aria-invalid={!!errors.title}
-                    aria-describedby={errors.title ? "title-error" : undefined}
                     required
+                    placeholder="e.g. The Quiet Orchard"
+                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
                   />
-                  {errors.title && (
-                    <p id="title-error" className="mt-1.5 text-xs text-red-600 dark:text-red-400">
-                      {errors.title}
-                    </p>
-                  )}
                 </div>
 
-                <div className="min-w-0">
-                  <Label htmlFor="author" className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-                    Author Name <span className="text-red-500">*</span>
+                <div className="space-y-2">
+                  <Label htmlFor="author" className="text-sm font-semibold text-[#2B2B2B]">
+                    Author <span className="text-[#B4552D]">*</span>
                   </Label>
                   <Input
                     id="author"
                     name="author"
-                    type="text"
-                    value={form.author}
-                    onChange={(e) => updateField("author", e.target.value)}
-                    placeholder="e.g. Anika Rahman"
-                    autoComplete="off"
-                    className={cn(fieldClass, errors.author && invalidClass)}
-                    aria-invalid={!!errors.author}
-                    aria-describedby={errors.author ? "author-error" : undefined}
                     required
+                    placeholder="e.g. Anika Rahman"
+                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
                   />
-                  {errors.author && (
-                    <p id="author-error" className="mt-1.5 text-xs text-red-600 dark:text-red-400">
-                      {errors.author}
-                    </p>
-                  )}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-                <div className="min-w-0">
-                  <Label
-                    htmlFor="category-trigger"
-                    className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200"
-                  >
-                    Category <span className="text-red-500">*</span>
+                <div className="space-y-2">
+                  <Label htmlFor="category" className="text-sm font-semibold text-[#2B2B2B]">
+                    Category <span className="text-[#B4552D]">*</span>
                   </Label>
-                  <Select
-                    name="category"
-                    value={form.category}
-                    onValueChange={(value) => {
-                      if (value) updateField("category", value as FormState["category"]);
-                    }}
-                  >
+                  <Select name="category" defaultValue="Fiction">
                     <SelectTrigger
-                      id="category-trigger"
-                      aria-label="Category"
-                      className="h-11 w-full rounded-lg border-slate-300 bg-white px-3 text-left text-slate-900 sm:h-10 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      id="category"
+                      className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
                     >
-                      <SelectValue placeholder="Choose a category" />
+                      <SelectValue>
+                        {(value) => categoryLabels[value as string] ?? "Fiction"}
+                      </SelectValue>
                     </SelectTrigger>
-                    <SelectContent
-                      sideOffset={6}
-                      align="start"
-                      className="max-h-72 rounded-xl border border-slate-200 bg-white p-1 text-slate-900 shadow-xl ring-1 ring-slate-200/70 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:ring-white/10"
-                    >
-                      {categories.map((category) => (
-                        <SelectItem
-                          key={category}
-                          value={category}
-                          className="min-h-10 cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-slate-700 focus:bg-slate-100 focus:text-slate-900 data-[highlighted]:bg-slate-100 dark:text-slate-200 dark:focus:bg-slate-800 dark:focus:text-white dark:data-[highlighted]:bg-slate-800"
-                        >
-                          {category}
+                    <SelectContent>
+                      {Object.entries(categoryLabels).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
 
-                <div className="min-w-0">
-                  <Label
-                    htmlFor="totalCopies"
-                    className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200"
-                  >
-                    Total Copies <span className="text-red-500">*</span>
+                <div className="space-y-2">
+                  <Label htmlFor="copies" className="text-sm font-semibold text-[#2B2B2B]">
+                    Total Copies <span className="text-[#B4552D]">*</span>
                   </Label>
                   <Input
-                    id="totalCopies"
-                    name="totalCopies"
+                    id="copies"
+                    name="copies"
                     type="number"
-                    min={1}
-                    inputMode="numeric"
-                    value={form.totalCopies}
-                    onChange={(e) => updateField("totalCopies", e.target.value)}
-                    className={cn(fieldClass, errors.totalCopies && invalidClass)}
-                    aria-invalid={!!errors.totalCopies}
-                    aria-describedby={errors.totalCopies ? "copies-error" : undefined}
+                    min="1"
                     required
+                    defaultValue="1"
+                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
                   />
-                  {errors.totalCopies ? (
-                    <p id="copies-error" className="mt-1.5 text-xs text-red-600 dark:text-red-400">
-                      {errors.totalCopies}
-                    </p>
-                  ) : (
-                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                      How many copies can be borrowed.
-                    </p>
-                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="imageUrl" className="text-sm font-semibold text-[#2B2B2B]">
+                    Image URL <span className="text-[#B4552D]">*</span>
+                  </Label>
+                  <Input
+                    id="imageUrl"
+                    name="imageUrl"
+                    type="url"
+                    required
+                    placeholder="https://example.com/image.jpg"
+                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 space-y-2">
+                  <Label htmlFor="description" className="text-sm font-semibold text-[#2B2B2B]">
+                    Short Description
+                  </Label>
+                  <Textarea
+                    id="description"
+                    name="description"
+                    placeholder="What is this book about?"
+                    className="min-h-28 resize-none rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                  />
                 </div>
               </div>
 
-              <div className="min-w-0">
-                <Label htmlFor="bookImage" className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-                  Book Cover <span className="ml-1 text-xs font-normal text-slate-400">Optional</span>
-                </Label>
-                <input
-                  ref={fileInputRef}
-                  id="bookImage"
-                  name="bookImage"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleImageChange}
-                />
-
-                {!coverPreview ? (
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="group flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-6 text-center transition hover:border-blue-400 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-36 sm:px-4 dark:border-slate-700 dark:bg-slate-950 dark:hover:border-blue-500 dark:hover:bg-blue-950/20"
-                  >
-                    <span className="flex size-11 items-center justify-center rounded-full bg-white text-blue-600 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-blue-400 dark:ring-slate-700">
-                      <Upload className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                      Click to upload cover image
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">PNG, JPG or WEBP · up to 5 MB</span>
-                  </button>
-                ) : (
-                  <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center dark:border-slate-700 dark:bg-slate-950">
-                    <div className="relative h-40 w-full overflow-hidden rounded-lg border border-slate-200 bg-white sm:h-28 sm:w-20 sm:shrink-0 dark:border-slate-700 dark:bg-slate-900">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
-                      <img src={coverPreview} alt="Selected book cover preview" className="h-full w-full object-cover" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-white">
-                        <ImagePlus className="size-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                        <span className="truncate">{coverImageName}</span>
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="flex-1 border-slate-300 sm:flex-none dark:border-slate-700"
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          Replace
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="flex-1 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 sm:flex-none dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30"
-                          onClick={clearCoverImage}
-                        >
-                          <Trash2 className="size-4" aria-hidden="true" />
-                          Remove
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="min-w-0">
-                <Label
-                  htmlFor="description"
-                  className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200"
+              <div className="mt-2 flex flex-wrap items-center justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.back()}
+                  className="h-11 rounded-lg border-[#E3DDD0] text-[#5A554A] hover:bg-[#F7F4ED]"
                 >
-                  Short Description <span className="ml-1 text-xs font-normal text-slate-400">Optional</span>
-                </Label>
-                <Textarea
-                  id="description"
-                  name="description"
-                  value={form.description}
-                  onChange={(e) => updateField("description", e.target.value)}
-                  placeholder="What is this book about?"
-                  rows={4}
-                  className="min-h-24 resize-y rounded-lg border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 sm:min-h-28 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
+                  <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="h-11 rounded-lg bg-[#114D3B] px-8 font-semibold text-white hover:bg-[#0C382B] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Save className="mr-2 size-4" aria-hidden="true" />
+                  {isSubmitting ? "Adding..." : "Add Book"}
+                </Button>
               </div>
-            </div>
-
-            <div className="mt-8 flex flex-col-reverse gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:justify-end dark:border-slate-800">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 w-full border-slate-300 sm:h-10 sm:w-auto dark:border-slate-700"
-                onClick={resetForm}
-                disabled={!hasChanges}
-              >
-                Reset form
-              </Button>
-              <Button
-                type="submit"
-                className="h-11 w-full bg-blue-600 px-6 text-white hover:bg-blue-700 sm:h-10 sm:w-auto"
-              >
-                Add Book
-              </Button>
-            </div>
-          </form>
-        </div>
+            </form>
+          </div>
+        </Card>
       </div>
     </main>
   );

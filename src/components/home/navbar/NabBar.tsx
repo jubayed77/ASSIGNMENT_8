@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navLinks = [
     { label: "Home", href: "/" },
-    { label: "All Books", href: "/books" },
+    { label: "All Books", href: "/all-books" },
     { label: "Add Book", href: "/add-Books" },
     { label: "My Books", href: "/my-books" },
     { label: "My Borrows", href: "/my-borrows" },

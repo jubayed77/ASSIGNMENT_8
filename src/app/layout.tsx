@@ -4,6 +4,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import NavBarpage from "@/components/home/navbar/NabBar";
 import FooterPage from "@/components/home/footer/footer";
+import ToastProvider from "@/components/toast-provider";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <NavBarpage />
         <div className="flex flex-1 flex-col">{children}</div>
         <FooterPage />
+        <ToastProvider />
       </body>
     </html>
   );
