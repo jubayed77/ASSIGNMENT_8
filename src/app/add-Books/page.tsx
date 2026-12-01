@@ -29,6 +29,10 @@ const categoryLabels: Record<string, string> = {
   Children: "Kids",
 };
 
+// Explicit colors keep typed text and placeholders readable in both light and dark mode.
+const fieldClass =
+  "rounded-lg border-[#E3DDD0] bg-[#FCFBF8] text-[#1A1A1A] placeholder:text-[#8A8478] dark:border-slate-600 dark:bg-[#FCFBF8] dark:text-[#1A1A1A] dark:placeholder:text-[#8A8478]";
+
 export default function AddBookPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -90,7 +94,7 @@ export default function AddBookPage() {
           Share a book with the BookNook community.
         </p>
 
-        <Card className="mt-10 w-full overflow-hidden rounded-2xl border-[#E8E2D5] bg-white shadow-sm">
+        <Card className="mt-10 w-full overflow-hidden rounded-2xl border-[#E8E2D5] bg-white text-[#1A1A1A] shadow-sm dark:text-[#1A1A1A]">
           {isPending ? (
             <div className="flex items-center gap-3 border-b border-[#F1ECE3] px-6 py-4 md:px-8">
               <div className="size-10 animate-pulse rounded-full bg-[#F1ECE3]" />
@@ -128,7 +132,7 @@ export default function AddBookPage() {
                     name="title"
                     required
                     placeholder="e.g. The Quiet Orchard"
-                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                    className={`${fieldClass} h-11`}
                   />
                 </div>
 
@@ -141,7 +145,7 @@ export default function AddBookPage() {
                     name="author"
                     required
                     placeholder="e.g. Anika Rahman"
-                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                    className={`${fieldClass} h-11`}
                   />
                 </div>
 
@@ -152,7 +156,7 @@ export default function AddBookPage() {
                   <Select name="category" defaultValue="Fiction">
                     <SelectTrigger
                       id="category"
-                      className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                      className={`${fieldClass} h-11`}
                     >
                       <SelectValue>
                         {(value) => categoryLabels[value as string] ?? "Fiction"}
@@ -179,7 +183,7 @@ export default function AddBookPage() {
                     min="1"
                     required
                     defaultValue="1"
-                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                    className={`${fieldClass} h-11`}
                   />
                 </div>
 
@@ -193,7 +197,7 @@ export default function AddBookPage() {
                     type="url"
                     required
                     placeholder="https://example.com/image.jpg"
-                    className="h-11 rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                    className={`${fieldClass} h-11`}
                   />
                 </div>
 
@@ -205,7 +209,7 @@ export default function AddBookPage() {
                     id="description"
                     name="description"
                     placeholder="What is this book about?"
-                    className="min-h-28 resize-none rounded-lg border-[#E3DDD0] bg-[#FCFBF8]"
+                    className={`${fieldClass} min-h-28 resize-none`}
                   />
                 </div>
               </div>
