@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import ImageCard from "@/components/shared/ImageCard";
 
 type Book = {
     _id?: string;
@@ -362,11 +363,10 @@ export default function BookDetailsPage(props: PageProps<"/all-books/[id]">) {
                         <div className="self-start rounded-[28px] bg-[#EDEFFE] p-4 lg:sticky lg:top-24 dark:bg-[#1E2348]">
                             <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-[#A6E6C6]">
                                 {cover ? (
-                                    // eslint-disable-next-line @next/next/no-img-element -- readers paste arbitrary cover URLs
-                                    <img
-                                        src={cover}
-                                        alt={`Cover of ${title}`}
-                                        className="absolute inset-0 size-full object-cover"
+                                    <ImageCard
+                                      src={cover}
+                                      alt={`Cover of ${title}`}
+                                      sizes="(max-width: 1024px) 100vw, 380px"
                                     />
                                 ) : (
                                     <>

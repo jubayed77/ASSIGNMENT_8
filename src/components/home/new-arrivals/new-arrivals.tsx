@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import CoverArt from "@/components/shared/CoverArt";
+import ImageCard from "@/components/shared/ImageCard";
 
 type Book = {
   _id?: string;
@@ -28,50 +30,6 @@ const covers = [
 ] as const;
 
 const skeletonKeys = ["s1", "s2", "s3", "s4", "s5", "s6"];
-
-function CoverArt({
-  shape,
-  title,
-  ink,
-}: {
-  shape: string;
-  title: string;
-  ink: string;
-}) {
-  return (
-    <>
-      <p
-        aria-hidden="true"
-        className={cn(
-          "relative z-10 p-3.5 text-[17px] leading-tight font-bold sm:p-4 sm:text-lg",
-          ink
-        )}
-      >
-        {title}
-      </p>
-
-      {shape === "bars" ? (
-        <div
-          aria-hidden="true"
-          className="absolute right-4 bottom-0 left-auto flex h-[52%] items-end gap-1.5"
-        >
-          {[30, 55, 80, 100].map((height) => (
-            <span
-              key={height}
-              style={{ height: `${height}%` }}
-              className="w-2.5 rounded-t-sm bg-black/15 sm:w-3"
-            />
-          ))}
-        </div>
-      ) : (
-        <div
-          aria-hidden="true"
-          className="absolute -right-9 -bottom-11 size-28 rounded-full bg-white/25 sm:size-32"
-        />
-      )}
-    </>
-  );
-}
 
 export default function NewArrivals() {
   const [books, setBooks] = useState<Book[]>([]);
@@ -218,15 +176,10 @@ export default function NewArrivals() {
                         ink={art.ink}
                       />
                       {cover ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- readers paste arbitrary cover URLs
-                        <img
+                        <ImageCard
                           src={cover}
                           alt={`Cover of ${title}`}
-                          loading="lazy"
-                          onError={(event) => {
-                            event.currentTarget.style.display = "none";
-                          }}
-                          className="absolute inset-0 z-20 size-full object-cover"
+                          className="z-20"
                         />
                       ) : null}
                     </Link>

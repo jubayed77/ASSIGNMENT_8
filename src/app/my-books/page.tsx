@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Trash2 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import ImageCard from "@/components/shared/ImageCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -239,12 +240,9 @@ export default function MyBooksPage() {
                           }`}
                         >
                           {cover ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- readers paste arbitrary cover URLs
-                            <img
+                            <ImageCard
                               src={cover}
                               alt={`Cover of ${title}`}
-                              loading="lazy"
-                              className="absolute inset-0 size-full object-cover"
                             />
                           ) : null}
                         </div>

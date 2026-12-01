@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 import { authClient } from "@/lib/auth-client";
+import ImageCard from "@/components/shared/ImageCard";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -361,15 +362,9 @@ export default function MyBorrowsPage() {
                           )}
                         >
                           {borrow.cover ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- readers paste arbitrary cover URLs
-                            <img
+                            <ImageCard
                               src={borrow.cover}
                               alt={`Cover of ${borrow.title}`}
-                              loading="lazy"
-                              onError={(event) => {
-                                event.currentTarget.style.display = "none";
-                              }}
-                              className="absolute inset-0 size-full object-cover"
                             />
                           ) : null}
                         </div>

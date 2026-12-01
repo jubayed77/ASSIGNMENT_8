@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
+import CoverArt from "@/components/shared/CoverArt";
+import ImageCard from "@/components/shared/ImageCard";
 
 type Book = {
     _id?: string;
@@ -55,38 +57,6 @@ const covers = [
 ] as const;
 
 const skeletonKeys = ["s1", "s2", "s3", "s4", "s5", "s6"];
-
-function CoverArt({ shape, title, ink }: { shape: string; title: string; ink: string }) {
-
-    
-    return (
-        <>
-            <p className={cn("relative z-10 p-4 text-[17px] leading-tight font-bold sm:text-lg", ink)}>
-                {title}
-            </p>
-
-            {shape === "bars" ? (
-                <div
-                    aria-hidden="true"
-                    className="absolute right-4 bottom-0 left-auto flex items-end gap-1.5"
-                >
-                    {[30, 55, 80, 100].map((height) => (
-                        <span
-                            key={height}
-                            style={{ height: `${height}%` }}
-                            className="w-3 rounded-t-sm bg-black/15 sm:w-3.5"
-                        />
-                    ))}
-                </div>
-            ) : (
-                <div
-                    aria-hidden="true"
-                    className="absolute -right-10 -bottom-12 size-32 rounded-full bg-white/25 sm:size-40"
-                />
-            )}
-        </>
-    );
-}
 
 export default function AllBooksPage() {
     const [books, setBooks] = useState<Book[]>([]);
@@ -239,12 +209,9 @@ export default function AllBooksPage() {
                                             )}
                                         >
                                             {cover ? (
-                                                // eslint-disable-next-line @next/next/no-img-element -- readers paste arbitrary cover URLs
-                                                <img
+                                                <ImageCard
                                                     src={cover}
                                                     alt={`Cover of ${title}`}
-                                                    loading="lazy"
-                                                    className="absolute inset-0 size-full object-cover"
                                                 />
                                             ) : (
                                                 <CoverArt
