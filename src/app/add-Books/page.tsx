@@ -31,7 +31,7 @@ const categoryLabels: Record<string, string> = {
 
 // Explicit colors keep typed text and placeholders readable in both light and dark mode.
 const fieldClass =
-  "rounded-lg border-[#E3DDD0] bg-[#FCFBF8] text-[#1A1A1A] placeholder:text-[#8A8478] dark:border-slate-600 dark:bg-[#FCFBF8] dark:text-[#1A1A1A] dark:placeholder:text-[#8A8478]";
+  "rounded-lg border-[#E3DDD0] bg-[#FCFBF8] text-[#1A1A1A] placeholder:text-[#8A8478] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500";
 
 export default function AddBookPage() {
   const router = useRouter();
@@ -85,37 +85,37 @@ export default function AddBookPage() {
   };
 
   return (
-    <main className="flex-1 bg-[#F9F6F0] px-4 py-12 md:py-16">
+    <main className="flex-1 bg-[#F9F6F0] px-4 py-12 md:py-16 dark:bg-slate-950">
       <div className="mx-auto w-full max-w-3xl">
-        <h1 className="text-4xl font-bold tracking-tight text-[#1A1A1A] md:text-5xl">
+        <h1 className="text-4xl font-bold tracking-tight text-[#1A1A1A] md:text-5xl dark:text-slate-100">
           Add a Book
         </h1>
-        <p className="mt-3 text-base text-[#5A554A]">
+        <p className="mt-3 text-base text-[#5A554A] dark:text-slate-400">
           Share a book with the BookNook community.
         </p>
 
-        <Card className="mt-10 w-full overflow-hidden rounded-2xl border-[#E8E2D5] bg-white text-[#1A1A1A] shadow-sm dark:text-[#1A1A1A]">
+        <Card className="mt-10 w-full overflow-hidden rounded-2xl border-[#E8E2D5] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           {isPending ? (
-            <div className="flex items-center gap-3 border-b border-[#F1ECE3] px-6 py-4 md:px-8">
-              <div className="size-10 animate-pulse rounded-full bg-[#F1ECE3]" />
+            <div className="flex items-center gap-3 border-b border-[#F1ECE3] dark:border-slate-800 px-6 py-4 md:px-8">
+              <div className="size-10 animate-pulse rounded-full bg-[#F1ECE3] dark:bg-slate-800" />
               <div className="flex-1 space-y-2">
-                <div className="h-3 w-32 animate-pulse rounded bg-[#F1ECE3]" />
-                <div className="h-2.5 w-44 animate-pulse rounded bg-[#F1ECE3]" />
+                <div className="h-3 w-32 animate-pulse rounded bg-[#F1ECE3] dark:bg-slate-800" />
+                <div className="h-2.5 w-44 animate-pulse rounded bg-[#F1ECE3] dark:bg-slate-800" />
               </div>
             </div>
           ) : user ? (
-            <div className="flex items-center gap-3 border-b border-[#F1ECE3] px-6 py-4 md:px-8">
-              <Avatar className="size-10 border border-[#E8E2D5]">
+            <div className="flex items-center gap-3 border-b border-[#F1ECE3] dark:border-slate-800 px-6 py-4 md:px-8">
+              <Avatar className="size-10 border border-[#E8E2D5] dark:border-slate-700">
                 <AvatarImage src={user.image || ""} alt={user.name || "User"} />
-                <AvatarFallback className="bg-[#F1F6F2] font-semibold text-[#114D3B]">
+                <AvatarFallback className="bg-[#F1F6F2] font-semibold text-[#114D3B] dark:bg-slate-800 dark:text-slate-200">
                   {user.name?.charAt(0).toUpperCase() || "U"}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#1A1A1A]">
+                <p className="truncate text-sm font-semibold text-[#1A1A1A] dark:text-slate-100">
                   {user.name || "Unnamed user"}
                 </p>
-                <p className="truncate text-xs text-[#8A8478]">{user.email}</p>
+                <p className="truncate text-xs text-[#8A8478] dark:text-slate-400">{user.email}</p>
               </div>
             </div>
           ) : null}
@@ -124,8 +124,8 @@ export default function AddBookPage() {
             <form onSubmit={handleSubmit} className="flex flex-col gap-6">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2 space-y-2">
-                  <Label htmlFor="title" className="text-sm font-semibold text-[#2B2B2B]">
-                    Book Title <span className="text-[#B4552D]">*</span>
+                  <Label htmlFor="title" className="text-sm font-semibold text-[#2B2B2B] dark:text-slate-200">
+                    Book Title <span className="text-[#B4552D] dark:text-orange-400">*</span>
                   </Label>
                   <Input
                     id="title"
@@ -137,8 +137,8 @@ export default function AddBookPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="author" className="text-sm font-semibold text-[#2B2B2B]">
-                    Author <span className="text-[#B4552D]">*</span>
+                  <Label htmlFor="author" className="text-sm font-semibold text-[#2B2B2B] dark:text-slate-200">
+                    Author <span className="text-[#B4552D] dark:text-orange-400">*</span>
                   </Label>
                   <Input
                     id="author"
@@ -150,8 +150,8 @@ export default function AddBookPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="category" className="text-sm font-semibold text-[#2B2B2B]">
-                    Category <span className="text-[#B4552D]">*</span>
+                  <Label htmlFor="category" className="text-sm font-semibold text-[#2B2B2B] dark:text-slate-200">
+                    Category <span className="text-[#B4552D] dark:text-orange-400">*</span>
                   </Label>
                   <Select name="category" defaultValue="Fiction">
                     <SelectTrigger
@@ -173,8 +173,8 @@ export default function AddBookPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="copies" className="text-sm font-semibold text-[#2B2B2B]">
-                    Total Copies <span className="text-[#B4552D]">*</span>
+                  <Label htmlFor="copies" className="text-sm font-semibold text-[#2B2B2B] dark:text-slate-200">
+                    Total Copies <span className="text-[#B4552D] dark:text-orange-400">*</span>
                   </Label>
                   <Input
                     id="copies"
@@ -188,8 +188,8 @@ export default function AddBookPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="imageUrl" className="text-sm font-semibold text-[#2B2B2B]">
-                    Image URL <span className="text-[#B4552D]">*</span>
+                  <Label htmlFor="imageUrl" className="text-sm font-semibold text-[#2B2B2B] dark:text-slate-200">
+                    Image URL <span className="text-[#B4552D] dark:text-orange-400">*</span>
                   </Label>
                   <Input
                     id="imageUrl"
@@ -202,7 +202,7 @@ export default function AddBookPage() {
                 </div>
 
                 <div className="sm:col-span-2 space-y-2">
-                  <Label htmlFor="description" className="text-sm font-semibold text-[#2B2B2B]">
+                  <Label htmlFor="description" className="text-sm font-semibold text-[#2B2B2B] dark:text-slate-200">
                     Short Description
                   </Label>
                   <Textarea
@@ -219,7 +219,7 @@ export default function AddBookPage() {
                   type="button"
                   variant="outline"
                   onClick={() => router.back()}
-                  className="h-11 rounded-lg border-[#E3DDD0] text-[#5A554A] hover:bg-[#F7F4ED]"
+                  className="h-11 rounded-lg border-[#E3DDD0] text-[#5A554A] hover:bg-[#F7F4ED] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 >
                   <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
                   Cancel
