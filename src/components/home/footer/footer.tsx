@@ -87,7 +87,7 @@ export default function Footer() {
             />
 
             <div className="relative mx-auto w-full max-w-[1240px] px-4 pt-14 pb-8 sm:px-6 lg:px-8 lg:pt-16">
-                <div className="grid grid-cols-1 items-start gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-8">
+                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {/* Brand */}
                     <div className="min-w-0 sm:col-span-2 lg:col-span-1">
                         <Link
@@ -112,7 +112,7 @@ export default function Footer() {
                             and pass it on when you are done.
                         </p>
 
-                        <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                        <div className="mt-6 flex flex-wrap items-center gap-4">
                             {socialLinks.map((social) => (
                                 <a
                                     key={social.label}
@@ -135,7 +135,7 @@ export default function Footer() {
                     {/* Quick links */}
                     <nav aria-label="Quick links" className="min-w-0">
                         <h2 className={sectionHeadingClass}>Quick Links</h2>
-                        <ul className="mt-5 space-y-3">
+                        <ul className="mt-5 space-y-4">
                             {quickLinks.map((link) => (
                                 <li key={link.label}>
                                     <Link
@@ -152,7 +152,7 @@ export default function Footer() {
                     {/* Categories */}
                     <nav aria-label="Book categories" className="min-w-0">
                         <h2 className={sectionHeadingClass}>Categories</h2>
-                        <ul className="mt-5 space-y-3">
+                        <ul className="mt-5 space-y-4">
                             {categories.map((category) => (
                                 <li key={category.label}>
                                     <Link
@@ -169,11 +169,11 @@ export default function Footer() {
                     {/* Contact */}
                     <div className="min-w-0">
                         <h2 className={sectionHeadingClass}>Contact</h2>
-                        <ul className="mt-5 space-y-3">
+                        <ul className="mt-5 space-y-4">
                             {contactItems.map((item) => (
                                 <li
                                     key={item.label}
-                                    className="flex min-w-0 items-start gap-3"
+                                    className="flex min-w-0 items-start gap-4"
                                 >
                                     <item.icon
                                         className="mt-1 size-4 shrink-0 text-indigo-400"
