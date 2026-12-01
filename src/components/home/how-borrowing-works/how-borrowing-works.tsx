@@ -44,17 +44,17 @@ export default function HowBorrowingWorks() {
             <li
               key={step.title}
               className={cn(
-                "flex min-h-[200px] flex-col rounded-2xl p-6 sm:p-7",
+                "flex min-h-[220px] flex-col rounded-2xl p-7 sm:min-h-[240px] sm:p-8",
                 step.tone
               )}
             >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#131B3F] text-lg font-bold text-white">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#131B3F] text-lg font-bold text-white">
                 {index + 1}
               </span>
 
               <h3
                 style={{ fontFamily: "var(--font-body), Inter, sans-serif" }}
-                className="mt-6 text-[19px] leading-snug font-bold text-[#131B3F]"
+                className="mt-7 text-xl leading-snug font-bold text-[#131B3F]"
               >
                 {step.title}
               </h3>
