@@ -1,132 +1,228 @@
-import { BookOpen } from "lucide-react";
+import Link from "next/link";
+import type { IconType } from "react-icons";
+import {
+    FaBookOpen,
+    FaFacebookF,
+    FaGithub,
+    FaInstagram,
+    FaLinkedinIn,
+    FaWhatsapp,
+    FaXTwitter,
+} from "react-icons/fa6";
+import { FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 
-const contactItems = [
-    { label: "hello@booknook.com", href: "mailto:hello@booknook.com" },
-    { label: "+880 1700 000000", href: "tel:+8801700000000" },
-    { label: "Dhaka, Bangladesh" },
+const quickLinks = [
+    { label: "Home", href: "/" },
+    { label: "All Books", href: "/all-books" },
+    { label: "New Arrivals", href: "/#new-arrivals" },
+    { label: "Add Book", href: "/add-Books" },
 ];
 
-const socialLinks = [
-    {
-        label: "X",
-        href: "https://x.com/booknook",
-        icon: (
-            <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-                className="size-[18px]"
-            >
-                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-        ),
-    },
+const categories = [
+    { label: "Fiction", href: "/all-books?category=Fiction" },
+    { label: "Science Fiction", href: "/all-books?category=Science+Fiction" },
+    { label: "History", href: "/all-books?category=History" },
+    { label: "Self-help", href: "/all-books?category=Self-help" },
+];
+
+// Replace the X, Instagram and LinkedIn URLs with your own profile links.
+const socialLinks: { label: string; href: string; icon: IconType }[] = [
     {
         label: "Facebook",
-        href: "https://www.facebook.com/booknook",
-        icon: (
-            <svg
-                viewBox="0 0 320 512"
-                fill="currentColor"
-                aria-hidden="true"
-                className="h-[17px] w-auto"
-            >
-                <path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z" />
-            </svg>
-        ),
+        href: "https://www.facebook.com/MD9JUBAYED/?viewas=100000686899395",
+        icon: FaFacebookF,
+    },
+    { label: "X (Twitter)", href: "https://x.com", icon: FaXTwitter },
+    { label: "Instagram", href: "https://instagram.com", icon: FaInstagram },
+    { label: "LinkedIn", href: "https://linkedin.com", icon: FaLinkedinIn },
+    {
+        label: "WhatsApp",
+        href: "https://wa.me/8801319070937",
+        icon: FaWhatsapp,
     },
     {
-        label: "Instagram",
-        href: "https://www.instagram.com/booknook",
-        icon: (
-            <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="size-[18px]"
-            >
-                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-            </svg>
-        ),
+        label: "GitHub",
+        href: "https://github.com/jubayed77",
+        icon: FaGithub,
     },
 ];
 
-const FooterPage = () => {
+type ContactItem = {
+    label: string;
+    icon: IconType;
+    href?: string;
+};
+
+const contactItems: ContactItem[] = [
+    { label: "Dhaka, Bangladesh", icon: FiMapPin },
+    {
+        label: "01319070937",
+        href: "tel:+8801319070937",
+        icon: FiPhone,
+    },
+    {
+        label: "jubayedeng@email.com",
+        href: "mailto:jubayedeng@email.com",
+        icon: FiMail,
+    },
+];
+
+const linkClass =
+    "text-sm text-slate-400 transition-colors duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400";
+
+export default function Footer() {
+    const year = new Date().getFullYear();
+
     return (
-        <footer className="mt-auto bg-[#0f1733] text-slate-300">
-            <div className="mx-auto w-full max-w-[1400px] px-4 pt-10 pb-8 sm:px-6 sm:pt-12 lg:px-8">
-                <div className="grid gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-[2fr_1fr_1fr]">
+        <footer
+            aria-label="Footer"
+            className="relative mt-auto overflow-hidden border-t border-white/10 bg-slate-950 text-slate-300"
+        >
+            {/* Soft glow behind the brand area */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-32 left-1/2 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-indigo-500/10 blur-3xl"
+            />
+
+            <div className="relative mx-auto w-full max-w-[1240px] px-4 pt-14 pb-8 sm:px-6 lg:px-8 lg:pt-16">
+                <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
                     {/* Brand */}
                     <div className="sm:col-span-2 lg:col-span-1">
-                        <div className="flex items-center gap-2.5">
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/30">
-                                <BookOpen className="size-5" strokeWidth={2.4} aria-hidden="true" />
+                        <Link
+                            href="/"
+                            className="inline-flex items-center gap-3"
+                            aria-label="BookNook home"
+                        >
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25">
+                                <FaBookOpen
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
                             </span>
                             <span className="text-xl font-bold tracking-tight text-white">
                                 BookNook
                             </span>
-                        </div>
-                        <p className="mt-4 max-w-[340px] text-sm leading-relaxed text-slate-400">
-                            A small online library. Add a book, borrow a book, return a book.
+                        </Link>
+
+                        <p className="mt-5 max-w-sm text-sm leading-6 text-slate-400">
+                            A community-powered library for discovering,
+                            borrowing, and sharing books. Find your next read
+                            and pass it on when you are done.
                         </p>
-                    </div>
 
-                    {/* Contact */}
-                    <div className="min-w-0">
-                        <p className="text-sm font-bold text-white sm:text-base">Contact</p>
-                        <div className="mt-4 space-y-2.5 text-sm text-slate-300 sm:text-base">
-                            {contactItems.map((item) =>
-                                item.href ? (
-                                    <p key={item.label} className="break-words">
-                                        <a
-                                            href={item.href}
-                                            className="transition-colors hover:text-white"
-                                        >
-                                            {item.label}
-                                        </a>
-                                    </p>
-                                ) : (
-                                    <p key={item.label}>{item.label}</p>
-                                )
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Social */}
-                    <div>
-                        <p className="text-sm font-bold text-white sm:text-base">Follow us</p>
-                        <div className="mt-4 flex flex-wrap gap-3">
+                        <div className="mt-6 flex flex-wrap items-center gap-2.5">
                             {socialLinks.map((social) => (
                                 <a
                                     key={social.label}
                                     href={social.href}
                                     target="_blank"
-                                    rel="noreferrer"
+                                    rel="noopener noreferrer"
                                     aria-label={social.label}
-                                    className="flex size-11 items-center justify-center rounded-lg border border-slate-700 bg-white/5 text-slate-200 transition-colors hover:border-slate-500 hover:bg-white/10 hover:text-white"
+                                    title={social.label}
+                                    className="flex size-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-400 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/50 hover:bg-indigo-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
                                 >
-                                    {social.icon}
+                                    <social.icon
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
                                 </a>
                             ))}
                         </div>
                     </div>
+
+                    {/* Quick links */}
+                    <nav aria-label="Quick links">
+                        <h2 className="text-sm font-semibold text-white">
+                            Quick Links
+                        </h2>
+                        <ul className="mt-5 space-y-3">
+                            {quickLinks.map((link) => (
+                                <li key={link.label}>
+                                    <Link
+                                        href={link.href}
+                                        className={linkClass}
+                                    >
+                                        {link.label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+
+                    {/* Categories */}
+                    <nav aria-label="Book categories">
+                        <h2 className="text-sm font-semibold text-white">
+                            Categories
+                        </h2>
+                        <ul className="mt-5 space-y-3">
+                            {categories.map((category) => (
+                                <li key={category.label}>
+                                    <Link
+                                        href={category.href}
+                                        className={linkClass}
+                                    >
+                                        {category.label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+
+                    {/* Contact */}
+                    <div>
+                        <h2 className="text-sm font-semibold text-white">
+                            Contact
+                        </h2>
+                        <ul className="mt-5 space-y-4">
+                            {contactItems.map((item) => (
+                                <li
+                                    key={item.label}
+                                    className="flex items-start gap-3"
+                                >
+                                    <item.icon
+                                        className="mt-0.5 size-4 shrink-0 text-indigo-400"
+                                        aria-hidden="true"
+                                    />
+                                    {item.href ? (
+                                        <a
+                                            href={item.href}
+                                            className={`${linkClass} break-all`}
+                                        >
+                                            {item.label}
+                                        </a>
+                                    ) : (
+                                        <span className="break-words text-sm text-slate-400">
+                                            {item.label}
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
                 </div>
 
-                {/* Divider + copyright */}
-                <div className="mt-8 border-t border-slate-700/60 pt-6 sm:mt-10">
-                    <p className="text-xs text-slate-400 sm:text-sm">
-                        © 2026 BookNook. All rights reserved.
+                {/* Bottom bar */}
+                <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 sm:mt-14 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs text-slate-500 sm:text-sm">
+                        © {year} BookNook. All rights reserved.
                     </p>
+
+                    <div className="flex items-center gap-6">
+                        <a
+                            href="#"
+                            className="text-xs text-slate-500 transition-colors duration-200 hover:text-white sm:text-sm"
+                        >
+                            Privacy Policy
+                        </a>
+                        <a
+                            href="#"
+                            className="text-xs text-slate-500 transition-colors duration-200 hover:text-white sm:text-sm"
+                        >
+                            Terms
+                        </a>
+                    </div>
                 </div>
             </div>
         </footer>
     );
-};
-
-export default FooterPage;
+}

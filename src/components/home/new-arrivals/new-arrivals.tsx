@@ -107,8 +107,9 @@ export default function NewArrivals() {
 
   return (
     <section
+      id="new-arrivals"
       aria-labelledby="new-arrivals-heading"
-      className="w-full bg-[#F7F8FA] px-4 py-12 sm:px-6 md:py-16 lg:px-10 dark:bg-slate-950"
+      className="w-full scroll-mt-24 bg-[#F7F8FA] px-4 py-12 sm:px-6 md:py-16 lg:px-10 dark:bg-slate-950"
     >
       <div className="mx-auto w-full max-w-[1240px]">
         {/* Section header */}
