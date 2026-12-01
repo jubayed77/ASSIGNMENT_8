@@ -7,12 +7,13 @@ import { LogOut } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 import { authClient } from "@/lib/auth-client";
+import type { ProfilePageProps } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export default function ProfilePage() {
+export default function ProfilePage(_props: ProfilePageProps) {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;

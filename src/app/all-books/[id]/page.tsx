@@ -6,40 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import ImageCard from "@/components/shared/ImageCard";
-
-type Book = {
-    _id?: string;
-    id?: string;
-    title?: string;
-    author?: string;
-    category?: string;
-    genre?: string;
-    imageUrl?: string;
-    image?: string;
-    description?: string;
-    copies?: number | string;
-    borrowed?: number | string;
-    copiesLeft?: number | string;
-    price?: number | string;
-    year?: number | string;
-    userName?: string;
-    userEmail?: string;
-    added_by?: string;
-};
-
-type FetchState = {
-    bookId: string;
-    book: Book | null;
-    failed: boolean;
-};
-
-type BorrowRecord = {
-    _id?: string;
-    bookId?: string;
-    userEmail?: string;
-    returned?: boolean;
-    borrowedAt?: string;
-};
+import type { Book, BookDetailsPageProps, BookFetchState, BorrowRecord } from "@/types";
 
 const API_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/all-books`;
 const BORROW_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/borrow-book`;
@@ -52,13 +19,13 @@ const toNumber = (value: number | string | undefined): number | null => {
     return Number.isFinite(parsed) ? parsed : null;
 };
 
-export default function BookDetailsPage(props: PageProps<"/all-books/[id]">) {
+export default function BookDetailsPage(props: BookDetailsPageProps) {
     const { id } = use(props.params);
     const router = useRouter();
     const { data: session, isPending: isSessionPending } = authClient.useSession();
     const user = session?.user;
 
-    const [result, setResult] = useState<FetchState | null>(null);
+    const [result, setResult] = useState<BookFetchState | null>(null);
     const [myBorrow, setMyBorrow] = useState<{
         key: string;
         record: BorrowRecord | null;

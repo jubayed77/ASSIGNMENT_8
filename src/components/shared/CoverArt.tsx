@@ -1,10 +1,5 @@
 import { cn } from "@/lib/utils";
-
-type CoverArtProps = {
-    shape: string;
-    title: string;
-    ink: string;
-};
+import type { CoverArtProps } from "@/types";
 
 /**
  * Decorative flat artwork shown when a book has no cover image of its own.

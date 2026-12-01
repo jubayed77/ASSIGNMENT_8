@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import type { UserMenuProps } from "@/types";
 import { toast } from "react-hot-toast";
 import { User, LogOut } from "lucide-react";
 
@@ -18,7 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
 // এখানে default export করে দিয়েছি
-export default function UserMenu() {
+export default function UserMenu(_props?: UserMenuProps) {
   const { data: session } = authClient.useSession();
   const router = useRouter();
   const user = session?.user;

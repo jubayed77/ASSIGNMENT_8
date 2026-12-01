@@ -1,7 +1,8 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import type { HowBorrowingWorksStep } from "@/types";
 
-const steps = [
+const steps: HowBorrowingWorksStep[] = [
   {
     title: "Find a book",
     description: "Browse the shelf and open any title to see its details.",

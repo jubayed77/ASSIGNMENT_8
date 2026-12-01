@@ -14,18 +14,7 @@ import {
     type CarouselApi,
 } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
-
-type BannerSlide = {
-    badge: string;
-    title: string[];
-    description: string;
-    cta: { label: string; href: string };
-    gallery: [string, string];
-    image: string;
-    // Set this when a portrait crop exists (e.g. /bannerImage/banner-1-mobile.jpg).
-    // When omitted, the desktop image is reused with object-cover on mobile.
-    mobileImage?: string;
-};
+import type { BannerControlsProps, BannerSlide, BannerSlideCta } from "@/types";
 
 const slides: BannerSlide[] = [
     {
@@ -57,19 +46,11 @@ const slides: BannerSlide[] = [
     },
 ];
 
-function BannerControls({
-    cta,
-    index,
-    count,
-}: {
-    cta: BannerSlide["cta"];
-    index: number;
-    count: number;
-}) {
+function BannerControls({ cta, index, count }: BannerControlsProps) {
     const { api, scrollPrev, scrollNext } = useCarousel();
 
     const navButtonClass =
-        "size-11 touch-manipulation rounded-xl border-yellow-300 bg-yellow-400 text-slate-900 shadow-sm hover:bg-yellow-300 hover:text-slate-950 focus-visible:outline-yellow-300 sm:size-12";
+        "size-11 touch-manipulation rounded-xl border-yellow-300 bg-yellow-400 text-slate-900 shadow-sm hover:bg-yellow-300 hover:text-slate-950 focus-visible:outline-yellow-300 dark:border-yellow-300 dark:bg-yellow-400 dark:text-slate-900 dark:hover:bg-yellow-300 dark:hover:text-slate-950 dark:focus-visible:outline-yellow-300 sm:size-12";
 
     return (
         <div className="mt-7 flex flex-col gap-4 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -78,7 +59,7 @@ function BannerControls({
                 className={buttonVariants({
                     size: "lg",
                     className:
-                        "h-12 w-full justify-center rounded-xl bg-[#2f44f5] px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#283ad9] sm:w-auto sm:px-6 sm:text-[15px]",
+                        "h-12 w-full justify-center rounded-xl bg-[#2f44f5] px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#283ad9] dark:bg-[#4a5dff] dark:hover:bg-[#3b4ff2] dark:text-white sm:w-auto sm:px-6 sm:text-[15px]",
                 })}
             >
                 {cta.label}
@@ -121,8 +102,8 @@ function BannerControls({
                                 className={cn(
                                     "block h-1.5 rounded-full transition-all duration-300",
                                     i === index
-                                        ? "w-5 bg-[#2f44f5]"
-                                        : "w-1.5 bg-slate-300 hover:bg-slate-400 dark:bg-slate-600 dark:hover:bg-slate-500"
+                                        ? "w-5 bg-[#2f44f5] dark:bg-[#4a5dff]"
+                                        : "w-1.5 bg-slate-300 hover:bg-slate-400 dark:bg-slate-500 dark:hover:bg-slate-400"
                                 )}
                             />
                         </button>

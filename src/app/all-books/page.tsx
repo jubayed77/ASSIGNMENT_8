@@ -6,30 +6,14 @@ import { UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CoverArt from "@/components/shared/CoverArt";
 import ImageCard from "@/components/shared/ImageCard";
-
-type Book = {
-    _id?: string;
-    id?: string;
-    title?: string;
-    author?: string;
-    category?: string;
-    genre?: string;
-    imageUrl?: string;
-    image?: string;
-    description?: string;
-    copies?: number | string;
-    userName?: string;
-    userEmail?: string;
-    added_by?: string;
-};
+import type { AllBooksPageProps, Book, BookFilter } from "@/types";
 
 const API_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/all-books`;
 
-const FILTERS = ["All", "Fiction", "Science", "History", "Kids", "Others"] as const;
-type Filter = (typeof FILTERS)[number];
+const FILTERS: readonly BookFilter[] = ["All", "Fiction", "Science", "History", "Kids", "Others"];
 
 /** Maps a book's category onto one of the filter pills shown above the grid. */
-const filterOf = (category?: string): Filter => {
+const filterOf = (category?: string): BookFilter => {
     switch ((category ?? "").trim().toLowerCase()) {
         case "fiction":
             return "Fiction";
@@ -58,11 +42,11 @@ const covers = [
 
 const skeletonKeys = ["s1", "s2", "s3", "s4", "s5", "s6"];
 
-export default function AllBooksPage() {
+export default function AllBooksPage(_props: AllBooksPageProps) {
     const [books, setBooks] = useState<Book[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [hasError, setHasError] = useState(false);
-    const [active, setActive] = useState<Filter>("All");
+    const [active, setActive] = useState<BookFilter>("All");
 
     useEffect(() => {
         let cancelled = false;

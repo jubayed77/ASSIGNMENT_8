@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Trash2 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import type { Book, MyBooksPageProps } from "@/types";
 import ImageCard from "@/components/shared/ImageCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,20 +25,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-type Book = {
-  _id?: string;
-  id?: string;
-  title?: string;
-  author?: string;
-  category?: string;
-  genre?: string;
-  imageUrl?: string;
-  image?: string;
-  copies?: number | string;
-  userEmail?: string;
-  added_by?: string;
-};
-
 const API_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/all-books`;
 
 /** Flat cover colors used when a book has no cover image of its own. */
@@ -50,7 +37,7 @@ const covers = [
 
 const bookId = (book: Book) => String(book._id ?? book.id ?? "");
 
-export default function MyBooksPage() {
+export default function MyBooksPage(_props: MyBooksPageProps) {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
 

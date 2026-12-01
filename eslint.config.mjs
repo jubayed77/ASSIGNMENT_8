@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Build-generated route/module types (`next build` writes these under src/types/).
+    "src/types/**",
   ]),
 ]);
 

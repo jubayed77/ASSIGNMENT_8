@@ -1,21 +1,7 @@
 import Image from "next/image";
 
 import { cn } from "@/lib/utils";
-
-type ImageCardProps = {
-    /** Image URL (local path or absolute URL). */
-    src: string;
-    /** Accessible description for the image. */
-    alt: string;
-    /** Responsive `sizes` hint for the optimized image. */
-    sizes?: string;
-    /** Classes applied to the image element. */
-    className?: string;
-    /** Keep the caller's positioning; `fill` requires a positioned parent. */
-    priority?: boolean;
-    /** Hide the image if it fails to load. Defaults to true. */
-    hideOnError?: boolean;
-};
+import type { ImageCardProps } from "@/types";
 
 /**
  * Shared image card — always renders Next.js `<Image>` (never a plain `<img>`).

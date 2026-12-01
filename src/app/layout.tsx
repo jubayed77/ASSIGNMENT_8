@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Inter, Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import type { LayoutProps } from "@/types";
 import NavBarpage from "@/components/home/navbar/NabBar";
 import Footer from "@/components/home/footer/Footer";
 import ToastProvider from "@/components/toast-provider";

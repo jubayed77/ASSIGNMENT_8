@@ -5,17 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import CoverArt from "@/components/shared/CoverArt";
 import ImageCard from "@/components/shared/ImageCard";
-
-type Book = {
-  _id?: string;
-  id?: string;
-  title?: string;
-  author?: string;
-  category?: string;
-  genre?: string;
-  imageUrl?: string;
-  image?: string;
-};
+import type { Book } from "@/types";
 
 const ARRIVALS_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/new-arrivals`;
 

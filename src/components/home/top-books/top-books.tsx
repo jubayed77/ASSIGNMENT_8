@@ -4,21 +4,12 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-type Book = {
-  _id?: string;
-  id?: string;
-  title?: string;
-  author?: string;
-  category?: string;
-  genre?: string;
-  borrowCount?: number;
-};
+import type { Book, BookCardTone } from "@/types";
 
 const POPULAR_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/popular-books`;
 
 /** Card tones echo the flat category tiles from the design. Rank 1 is the accent card. */
-const tones = [
+const tones: BookCardTone[] = [
   {
     card: "bg-[#2F44F5] text-white",
     soft: "bg-white/15 text-white",

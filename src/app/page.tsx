@@ -1,10 +1,10 @@
+import type { HomePageProps } from "@/types";
 import BannerPage from "@/components/home/banner/banner";
 import HowBorrowingWorks from "@/components/home/how-borrowing-works/how-borrowing-works";
 import NewArrivals from "@/components/home/new-arrivals/new-arrivals";
 import TopBooks from "@/components/home/top-books/top-books";
-import React from "react";
 
-const page = () => {
+export default function HomePage(_props: HomePageProps) {
   return (
     <div>
       <BannerPage />
@@ -13,6 +13,4 @@ const page = () => {
       <HowBorrowingWorks />
     </div>
   );
-};
-
-export default page;
+}

@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 import { authClient } from "@/lib/auth-client";
+import type { Book, BorrowRecord, BorrowRow, MyBorrowsPageProps } from "@/types";
 import ImageCard from "@/components/shared/ImageCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,31 +18,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-
-type Book = {
-  _id?: string;
-  id?: string;
-  title?: string;
-  imageUrl?: string;
-  image?: string;
-};
-
-type BorrowRecord = {
-  _id?: string;
-  id?: string;
-  bookId?: string;
-  bookTitle?: string;
-  borrowedAt?: string;
-  returned?: boolean;
-};
-
-type BorrowRow = {
-  borrowId: string;
-  title: string;
-  cover: string;
-  borrowedAt: Date | null;
-  dueAt: Date | null;
-};
 
 const BORROWS_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/my-borrows`;
 const BOOKS_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/all-books`;
@@ -110,7 +86,7 @@ const returnToast = () =>
     },
   });
 
-export default function MyBorrowsPage() {
+export default function MyBorrowsPage(_props: MyBorrowsPageProps) {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
 

@@ -1,7 +1,6 @@
-
+import type { SignupPageProps } from "@/types";
 import SignUpPage from "@/components/signup/signUp";
 
-
-export default function Page() {
-  return <SignUpPage/>;
+export default function Signup(_props: SignupPageProps) {
+  return <SignUpPage />;
 }

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "react-hot-toast";
 
 import { authClient } from "@/lib/auth-client";
+import type { AddBooksPageProps, BookCategory } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const categoryLabels: Record<string, string> = {
+const categoryLabels: Record<BookCategory, string> = {
   Fiction: "Fiction",
   "Non-fiction": "Non-fiction",
   Science: "Science",
@@ -33,7 +34,7 @@ const categoryLabels: Record<string, string> = {
 const fieldClass =
   "rounded-lg border-[#E3DDD0] bg-[#FCFBF8] text-[#1A1A1A] placeholder:text-[#8A8478] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500";
 
-export default function AddBookPage() {
+export default function AddBookPage(_props: AddBooksPageProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
