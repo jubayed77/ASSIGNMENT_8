@@ -68,7 +68,9 @@ const contactItems: ContactItem[] = [
 ];
 
 const linkClass =
-    "text-sm text-slate-400 transition-colors duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400";
+    "inline-block text-sm leading-6 text-slate-400 transition-colors duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400";
+
+const sectionHeadingClass = "text-sm font-semibold leading-6 text-white";
 
 export default function Footer() {
     const year = new Date().getFullYear();
@@ -85,9 +87,9 @@ export default function Footer() {
             />
 
             <div className="relative mx-auto w-full max-w-[1240px] px-4 pt-14 pb-8 sm:px-6 lg:px-8 lg:pt-16">
-                <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+                <div className="grid grid-cols-1 items-start gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-8">
                     {/* Brand */}
-                    <div className="sm:col-span-2 lg:col-span-1">
+                    <div className="min-w-0 sm:col-span-2 lg:col-span-1">
                         <Link
                             href="/"
                             className="inline-flex items-center gap-3"
@@ -131,10 +133,8 @@ export default function Footer() {
                     </div>
 
                     {/* Quick links */}
-                    <nav aria-label="Quick links">
-                        <h2 className="text-sm font-semibold text-white">
-                            Quick Links
-                        </h2>
+                    <nav aria-label="Quick links" className="min-w-0">
+                        <h2 className={sectionHeadingClass}>Quick Links</h2>
                         <ul className="mt-5 space-y-3">
                             {quickLinks.map((link) => (
                                 <li key={link.label}>
@@ -150,10 +150,8 @@ export default function Footer() {
                     </nav>
 
                     {/* Categories */}
-                    <nav aria-label="Book categories">
-                        <h2 className="text-sm font-semibold text-white">
-                            Categories
-                        </h2>
+                    <nav aria-label="Book categories" className="min-w-0">
+                        <h2 className={sectionHeadingClass}>Categories</h2>
                         <ul className="mt-5 space-y-3">
                             {categories.map((category) => (
                                 <li key={category.label}>
@@ -169,29 +167,27 @@ export default function Footer() {
                     </nav>
 
                     {/* Contact */}
-                    <div>
-                        <h2 className="text-sm font-semibold text-white">
-                            Contact
-                        </h2>
-                        <ul className="mt-5 space-y-4">
+                    <div className="min-w-0">
+                        <h2 className={sectionHeadingClass}>Contact</h2>
+                        <ul className="mt-5 space-y-3">
                             {contactItems.map((item) => (
                                 <li
                                     key={item.label}
-                                    className="flex items-start gap-3"
+                                    className="flex min-w-0 items-start gap-3"
                                 >
                                     <item.icon
-                                        className="mt-0.5 size-4 shrink-0 text-indigo-400"
+                                        className="mt-1 size-4 shrink-0 text-indigo-400"
                                         aria-hidden="true"
                                     />
                                     {item.href ? (
                                         <a
                                             href={item.href}
-                                            className={`${linkClass} break-all`}
+                                            className={`${linkClass} min-w-0 break-words`}
                                         >
                                             {item.label}
                                         </a>
                                     ) : (
-                                        <span className="break-words text-sm text-slate-400">
+                                        <span className="min-w-0 break-words text-sm leading-6 text-slate-400">
                                             {item.label}
                                         </span>
                                     )}
@@ -202,12 +198,12 @@ export default function Footer() {
                 </div>
 
                 {/* Bottom bar */}
-                <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 sm:mt-14 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 sm:mt-14 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     <p className="text-xs text-slate-500 sm:text-sm">
                         © {year} BookNook. All rights reserved.
                     </p>
 
-                    <div className="flex items-center gap-6">
+                    <div className="flex flex-wrap items-center gap-6">
                         <a
                             href="#"
                             className="text-xs text-slate-500 transition-colors duration-200 hover:text-white sm:text-sm"
