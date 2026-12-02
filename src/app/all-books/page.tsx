@@ -210,14 +210,14 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                                             )}
 
                                             {/* Black semi-transparent overlay with title + author */}
-                                            <div className="absolute inset-x-0 bottom-0 z-20 bg-black/80 p-3">
+                                            {/* <div className="absolute inset-x-0 bottom-0 z-20 bg-black/80 p-3">
                                                 <h2 className="line-clamp-2 text-sm leading-tight font-bold text-white uppercase">
                                                     {title}
                                                 </h2>
                                                 <p className="mt-1 truncate text-xs text-slate-200">
                                                     {book.author?.trim() || "Unknown author"}
                                                 </p>
-                                            </div>
+                                            </div> */}
                                         </Link>
 
                                         {/* Full-width blue action button */}

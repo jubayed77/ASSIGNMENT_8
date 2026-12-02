@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import ImageCard from "@/components/shared/ImageCard";
 import type { Book, BookCardTone } from "@/types";
 
 const POPULAR_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/popular-books`;
@@ -171,6 +172,7 @@ export default function TopBooks() {
                   book.genre?.trim() || book.category?.trim() || "Others";
                 const bookId = book._id ?? book.id ?? String(index);
                 const borrowCount = Number(book.borrowCount) || 0;
+                const cover = book.imageUrl?.trim() || book.image?.trim() || "";
 
                 return (
                   <Link
@@ -209,30 +211,31 @@ export default function TopBooks() {
                       </span>
                     </div>
 
-                    <div className="relative z-10 mt-auto pt-6">
+                    <div className="relative z-10 mt-auto pt-4">
                       <p
                         className={cn(
-                          "text-[10px] font-semibold tracking-[0.12em] uppercase",
+                          "mb-2 text-[10px] font-semibold tracking-[0.12em] uppercase",
                           tone.muted
                         )}
                       >
                         {category}
                       </p>
-                      <h3 className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-bold tracking-[-0.01em] sm:text-base xl:text-[17px]">
-                        {title}
-                      </h3>
-                      <p
-                        className={cn(
-                          "mt-1 flex items-center gap-1 text-xs",
-                          tone.muted
+                      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-black/10">
+                        {cover ? (
+                          <ImageCard
+                            src={cover}
+                            alt={`Cover of ${title}`}
+                            sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 17vw"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="flex size-full items-center justify-center"
+                          >
+                            <BookOpen className="size-8 opacity-40" />
+                          </span>
                         )}
-                      >
-                        <span className="truncate">by {author}</span>
-                        <ArrowUpRight
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-                        />
-                      </p>
+                      </div>
                     </div>
                   </Link>
                 );

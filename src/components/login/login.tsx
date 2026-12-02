@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Toaster, toast } from "@/components/ui/toast";
+import { toast } from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import type { GoogleIconProps } from "@/types";
 
@@ -55,37 +55,29 @@ const LoginPage = () => {
 
     if (signInError) {
       setError(ERROR_MESSAGE);
-      toast.add({
-        type: "error",
-        title: "Sign in failed",
-        description: ERROR_MESSAGE,
-      });
+      toast.error(ERROR_MESSAGE);
       return;
     }
 
-    toast.add({
-      type: "success",
-      title: "Welcome back",
-      description: "You have signed in successfully.",
-    });
+    toast.success("Welcome back! You have signed in successfully.");
     router.push("/");
     router.refresh();
   };
   const handlegoogleSignUp = async () => {
-    const data = await authClient.signIn.social({
+    const { error } = await authClient.signIn.social({
       provider: "google",
     });
-    toast.add({
-      type: "info",
-      title: "Continue with Google",
-      description: "Google sign in is not connected yet.",
-    });
-    console.log(data)
+
+    if (error) {
+      toast.error(error.message ?? "Could not sign in with Google. Please try again.");
+      return;
+    }
+
+    toast.success("Welcome back! You have signed in with Google successfully.");
   }
 
   return (
-    <Toaster>
-      <main className="flex flex-1 justify-center bg-slate-50 px-4 py-10 sm:px-6 sm:py-16 dark:bg-slate-950">
+    <main className="flex flex-1 justify-center bg-slate-50 px-4 py-10 sm:px-6 sm:py-16 dark:bg-slate-950">
         <div className="w-full max-w-[400px]">
           <p className="text-xs font-medium uppercase tracking-wide text-blue-600 sm:text-sm dark:text-blue-400">
             Member sign in
@@ -186,8 +178,7 @@ const LoginPage = () => {
             </Link>
           </p>
         </div>
-      </main>
-    </Toaster >
+    </main>
   );
 };
 

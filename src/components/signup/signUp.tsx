@@ -72,10 +72,16 @@ const SignUpPage = () => {
   };
 
   const handlegoogleSignUp = async () => {
-    const data = await authClient.signIn.social({
+    const { error } = await authClient.signIn.social({
       provider: "google",
     });
-    console.log(data)
+
+    if (error) {
+      toast.error(error.message ?? "Could not sign in with Google. Please try again.");
+      return;
+    }
+
+    toast.success("You have signed in with Google successfully.");
   }
 
   return (
