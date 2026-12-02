@@ -40,6 +40,8 @@ const SignUpPage = () => {
   const [password, setPassword] = useState("");
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const passwordInvalid =
     (passwordTouched || submitted) && !isPasswordValid(password);
@@ -48,43 +50,72 @@ const SignUpPage = () => {
     e.preventDefault();
     setSubmitted(true);
 
-    if (passwordInvalid) {
-      toast.error("Please fix the password requirements.");
-      return;
-    }
-
     const formData = new FormData(e.currentTarget);
     const user = Object.fromEntries(formData.entries()) as SignUpFormData;
 
-    const { data, error } = await authClient.signUp.email({
-      name: user.name,
-      email: user.email,
-      password: user.password,
-      image: user.photoUrl,
-      // Optional. Used with name + email to match which books are yours.
-      username: user.username?.trim() || undefined,
-    });
+    if (!isPasswordValid(user.password)) {
+      return;
+    }
 
-    if (data) {
-      toast.success("Account created successfully!");
-      router.push("/login");
-    } else {
-      toast.error(error?.message || "Something went wrong!");
+    setIsSubmitting(true);
+
+    try {
+      const { data, error } = await authClient.signUp.email({
+        name: user.name,
+        email: user.email,
+        password: user.password,
+        image: user.photoUrl,
+        username: user.username?.trim() || undefined,
+      });
+
+      if (error || !data) {
+        // সাইনআপ না হলে কোনো টোস্ট দেখাবে না
+        console.error("Signup Error:", error?.message || "Sign up failed.");
+        return;
+      }
+
+      // ✅ সফল সাইনআপের পর টোস্ট এবং রিডাইরেক্ট
+      toast.success("Account created successfully! Welcome to BookNook.");
+      
+      // সেশন সেট হওয়ার জন্য সামান্য সময় দিন অথবা সরাসরি হোমে পাঠান
+      router.push("/");
+      router.refresh();
+
+    } catch (err) {
+      console.error("Signup Error:", err);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handlegoogleSignUp = async () => {
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-    });
+    setIsGoogleLoading(true);
+    try {
+      const { data, error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/", // গুগল লগইনের পর হোমে যাবে
+      });
 
-    if (error) {
-      toast.error(error.message ?? "Could not sign in with Google. Please try again.");
-      return;
+      if (error) {
+        // সাইনআপ না হলে কোনো টোস্ট দেখাবে না
+        console.error("Google Sign-up Error:", error.message);
+        return;
+      }
+
+      // ✅ Better Auth-এ সোশ্যাল লগইনে data.url থাকে, সেখানে রিডাইরেক্ট করতে হয়
+      if (data?.url) {
+        window.location.href = data.url;
+      } else if (data) {
+        toast.success("You have signed up with Google successfully!");
+        router.push("/");
+        // router.refresh();
+      }
+    } catch (err) {
+      console.error("Google Signup Error:", err);
+    } finally {
+      setIsGoogleLoading(false);
     }
-
-    toast.success("You have signed in with Google successfully.");
-  }
+  };
 
   return (
     <main className="flex flex-1 justify-center bg-slate-50 px-4 py-10 sm:px-6 sm:py-16 dark:bg-slate-950">
@@ -194,9 +225,10 @@ const SignUpPage = () => {
 
           <Button
             type="submit"
+            disabled={isSubmitting || isGoogleLoading}
             className="mt-2 h-11 w-full rounded-md bg-[#3B28CC] px-4 font-medium text-white hover:bg-[#3220b8] sm:h-10 sm:mt-6"
           >
-            SignUp
+            {isSubmitting ? "Creating account..." : "SignUp"}
           </Button>
         </form>
 
@@ -208,13 +240,13 @@ const SignUpPage = () => {
 
         <Button
           onClick={handlegoogleSignUp}
-
+          disabled={isSubmitting || isGoogleLoading}
           type="button"
           variant="outline"
           className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <GoogleIcon className="size-4" />
-          Continue with Google
+          {isGoogleLoading ? "Redirecting..." : "Continue with Google"}
         </Button>
 
         <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">

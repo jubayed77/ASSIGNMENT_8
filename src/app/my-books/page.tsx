@@ -17,6 +17,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -40,6 +43,28 @@ const covers = [
 
 const bookId = (book: Book) => String(book._id ?? book.id ?? "");
 
+/** Editable fields shown in the edit dialog. */
+type EditForm = {
+  title: string;
+  author: string;
+  category: string;
+  copies: string;
+  imageUrl: string;
+  description: string;
+};
+
+const emptyEditForm: EditForm = {
+  title: "",
+  author: "",
+  category: "",
+  copies: "",
+  imageUrl: "",
+  description: "",
+};
+
+const fieldClass =
+  "rounded-lg dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100";
+
 export default function MyBooksPage(_props: MyBooksPageProps) {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
@@ -51,6 +76,12 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
   const [hasError, setHasError] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Book | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Edit dialog state. `editingId` doubles as "dialog open".
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<EditForm>(emptyEditForm);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // "Same user" = name + username + email (gmail) all match, case-insensitive.
   // The server matches on this; `key` also drives re-fetch + loading state.
@@ -89,6 +120,108 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
       cancelled = true;
     };
   }, [isPending, email, key]);
+
+  const openEdit = (book: Book) => {
+    const copies = book.copies;
+    setEditingId(bookId(book));
+    setEditForm({
+      title: book.title?.trim() ?? "",
+      author: book.author?.trim() ?? "",
+      category:
+        book.genre?.trim() || book.category?.trim() || "Others",
+      copies:
+        copies !== undefined && copies !== null && String(copies).trim() !== ""
+          ? String(copies)
+          : "",
+      imageUrl: book.imageUrl?.trim() || book.image?.trim() || "",
+      description: book.description ?? "",
+    });
+    setSaveError(null);
+  };
+
+  const closeEdit = () => {
+    if (isSaving) return;
+    setEditingId(null);
+    setSaveError(null);
+  };
+
+  const updateField = (field: keyof EditForm) =>
+    (
+      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    ) => {
+      const value = event.target.value;
+      setEditForm((current) => ({ ...current, [field]: value }));
+    };
+
+  const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingId || isSaving) return;
+
+    setSaveError(null);
+
+    const title = editForm.title.trim();
+    const author = editForm.author.trim();
+    if (!title || !author) {
+      setSaveError("Title and author are required.");
+      return;
+    }
+
+    // Copies is optional; empty keeps the current value. Otherwise it must
+    // be a number of 0 or more.
+    const payload: Record<string, unknown> = {
+      title,
+      author,
+      category: editForm.category.trim() || "Others",
+      imageUrl: editForm.imageUrl.trim(),
+      description: editForm.description.trim(),
+    };
+    const copiesRaw = editForm.copies.trim();
+    if (copiesRaw !== "") {
+      const copies = Number(copiesRaw);
+      if (!Number.isFinite(copies) || copies < 0) {
+        setSaveError("Copies must be a number of 0 or more.");
+        return;
+      }
+      payload.copies = copies;
+    }
+
+    const id = editingId;
+    setIsSaving(true);
+
+    try {
+      // Save edited data to OUR database; server only updates THIS user's books.
+      const res = await fetch(`/api/books/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data: unknown = await res.json().catch(() => null);
+      if (!res.ok) {
+        const message =
+          data && typeof data === "object" && "message" in data
+            ? String((data as { message: unknown }).message)
+            : "";
+        throw new Error(message || `Request failed: ${res.status}`);
+      }
+
+      const updated = (data ?? {}) as Book;
+      setBooks((current) =>
+        current.map((book) =>
+          bookId(book) === id ? { ...book, ...updated } : book
+        )
+      );
+      setEditingId(null);
+      setSaveError(null);
+    } catch (error) {
+      // Keep the dialog open with the user's edits so they can retry.
+      setSaveError(
+        error instanceof Error ? error.message : "Could not save changes."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!pendingDelete) return;
@@ -259,10 +392,7 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
                         <div className="flex items-center justify-end gap-3">
                           <Button
                             variant="outline"
-                            nativeButton={false}
-                            render={
-                              <Link href={`/all-books/${id}`} />
-                            }
+                            onClick={() => openEdit(book)}
                             className="h-9 rounded-lg border-slate-200 px-4 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                           >
                             Edit
@@ -327,6 +457,169 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
               Cancel
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit book */}
+      <Dialog
+        open={editingId !== null}
+        onOpenChange={(open) => {
+          if (!open) closeEdit();
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="max-h-[90vh] gap-0 overflow-y-auto rounded-3xl p-8 sm:max-w-lg"
+        >
+          <DialogHeader className="gap-0">
+            <DialogTitle className="text-[26px] leading-tight font-bold text-slate-900 dark:text-white">
+              Edit book
+            </DialogTitle>
+            <DialogDescription className="mt-3 text-[15px] leading-relaxed text-slate-500 dark:text-slate-400">
+              Change anything below, then save. Changes are stored in the
+              database.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSave} className="mt-6 flex flex-col gap-4">
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-title"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+              >
+                Book Title <span className="text-[#B4552D]">*</span>
+              </Label>
+              <Input
+                id="edit-title"
+                name="title"
+                required
+                value={editForm.title}
+                onChange={updateField("title")}
+                placeholder="e.g. The Quiet Orchard"
+                className={`${fieldClass} h-11`}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-author"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+              >
+                Author <span className="text-[#B4552D]">*</span>
+              </Label>
+              <Input
+                id="edit-author"
+                name="author"
+                required
+                value={editForm.author}
+                onChange={updateField("author")}
+                placeholder="e.g. Anika Rahman"
+                className={`${fieldClass} h-11`}
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label
+                  htmlFor="edit-category"
+                  className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Category
+                </Label>
+                <Input
+                  id="edit-category"
+                  name="category"
+                  value={editForm.category}
+                  onChange={updateField("category")}
+                  placeholder="e.g. Fiction"
+                  className={`${fieldClass} h-11`}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="edit-copies"
+                  className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Total Copies
+                </Label>
+                <Input
+                  id="edit-copies"
+                  name="copies"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={editForm.copies}
+                  onChange={updateField("copies")}
+                  placeholder="Leave empty to keep"
+                  className={`${fieldClass} h-11`}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-imageUrl"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+              >
+                Image URL
+              </Label>
+              <Input
+                id="edit-imageUrl"
+                name="imageUrl"
+                type="url"
+                value={editForm.imageUrl}
+                onChange={updateField("imageUrl")}
+                placeholder="https://example.com/image.jpg"
+                className={`${fieldClass} h-11`}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-description"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+              >
+                Short Description
+              </Label>
+              <Textarea
+                id="edit-description"
+                name="description"
+                value={editForm.description}
+                onChange={updateField("description")}
+                placeholder="What is this book about?"
+                className={`${fieldClass} min-h-24 resize-none`}
+              />
+            </div>
+
+            {saveError ? (
+              <p
+                role="alert"
+                className="rounded-lg bg-[#FDECEC] px-3 py-2 text-sm font-medium text-[#D92D20] dark:bg-[#D92D20]/15 dark:text-[#F97066]"
+              >
+                {saveError}
+              </p>
+            ) : null}
+
+            <div className="mt-2 flex flex-row items-center justify-start gap-3">
+              <Button
+                type="submit"
+                disabled={isSaving}
+                className="h-12 flex-1 rounded-lg bg-[#3B4EF5] px-8 text-base font-bold text-white hover:bg-[#2f44f5] disabled:opacity-60"
+              >
+                {isSaving ? "Saving..." : "Save changes"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeEdit}
+                disabled={isSaving}
+                className="h-12 rounded-lg border-slate-200 px-8 text-base font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
     </main>

@@ -22,7 +22,7 @@ const slides: BannerSlide[] = [
         title: ["Your next read", "is one borrow", "away."],
         description:
             "Browse the shelf, borrow a book for a few days and return it when you are done. Anyone can add a book.",
-        cta: { label: "Browse Books", href: "/books" },
+        cta: { label: "Browse Books", href: "/all-books" },
         image: "/bannerImage/2.png",
         gallery: ["/bannerImage/1.png", "/bannerImage/2.png"],
     },
@@ -40,7 +40,7 @@ const slides: BannerSlide[] = [
         title: ["Anyone can", "grow the", "shelf."],
         description:
             "Got a book worth sharing? Add it in under a minute and let the whole community borrow it.",
-        cta: { label: "Add a Book", href: "/books/add" },
+        cta: { label: "Add a Book", href: "/add-Books" },
         image: "/bannerImage/6.PNG",
         gallery: ["/bannerImage/5.PNG", "/bannerImage/6.PNG"],
     },

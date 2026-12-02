@@ -36,6 +36,20 @@ export type AddBookInput = {
     description?: string;
 };
 
+/**
+ * Fields a user may edit on their own book. Identity fields are never updated.
+ * `copies` is applied only when it is a finite number >= 0; otherwise the
+ * stored value is left unchanged.
+ */
+export type UpdateBookInput = {
+    title: string;
+    author: string;
+    category?: string;
+    imageUrl?: string;
+    description?: string;
+    copies?: number;
+};
+
 async function booksCollection(): Promise<Collection<Document>> {
     const db = await getDb();
     return db.collection(BOOKS_COLLECTION);
@@ -157,4 +171,51 @@ export async function deleteBookForUser(id: string, identity: UserIdentity): Pro
 
     const result = await collection.deleteOne({ _id: objectId });
     return result.deletedCount === 1;
+}
+
+/**
+ * Update one book, but only if it belongs to THIS user (identity match).
+ * Editable content fields are replaced (`category` + `genre`,
+ * `image` + `imageUrl` kept in sync); identity fields are untouched.
+ * Returns the updated book, or `null` when not found / not owned.
+ */
+export async function updateBookForUser(
+    id: string,
+    input: UpdateBookInput,
+    identity: UserIdentity
+): Promise<Book | null> {
+    if (!ObjectId.isValid(id)) return null;
+
+    const collection = await booksCollection();
+    const objectId = new ObjectId(id);
+
+    const doc = await collection.findOne({ _id: objectId });
+    if (!doc) return null;
+    if (!isSameUser(doc as IdentityLike, identity)) return null;
+
+    const category = (input.category ?? "Others").trim() || "Others";
+    const image = (input.imageUrl ?? "").trim();
+
+    const changes: Document = {
+        title: input.title.trim(),
+        author: input.author.trim(),
+        category,
+        genre: category,
+        image,
+        imageUrl: image,
+        description: (input.description ?? "").trim(),
+    };
+
+    if (typeof input.copies === "number" && Number.isFinite(input.copies) && input.copies >= 0) {
+        changes.copies = Math.floor(input.copies);
+    }
+
+    const updated = await collection.findOneAndUpdate(
+        { _id: objectId },
+        { $set: changes },
+        { returnDocument: "after" }
+    );
+    if (!updated) return null;
+
+    return serializeBook(updated);
 }

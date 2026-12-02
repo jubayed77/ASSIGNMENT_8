@@ -145,6 +145,7 @@ export default function MyBorrowsPage(_props: MyBorrowsPageProps) {
 
           rows.push({
             borrowId,
+            bookId: String(record.bookId ?? ""),
             title:
               record.bookTitle?.trim() || book?.title?.trim() || "Untitled",
             cover: book?.imageUrl?.trim() || book?.image?.trim() || "",
@@ -331,9 +332,11 @@ export default function MyBorrowsPage(_props: MyBorrowsPageProps) {
                       className="border-b border-[#ECEDF2] hover:bg-[#FAFBFD] dark:border-slate-800 dark:hover:bg-slate-900"
                     >
                       <TableCell className="w-[80px] py-3 pl-7 pr-2.5">
-                        <div
+                        <Link
+                          href={`/all-books/${borrow.bookId}`}
+                          aria-label={`View details for ${borrow.title}`}
                           className={cn(
-                            "relative h-[84px] w-[52px] overflow-hidden rounded-lg",
+                            "relative block h-[84px] w-[52px] overflow-hidden rounded-lg",
                             coverTones[index % coverTones.length]
                           )}
                         >
@@ -343,11 +346,20 @@ export default function MyBorrowsPage(_props: MyBorrowsPageProps) {
                               alt={`Cover of ${borrow.title}`}
                             />
                           ) : null}
-                        </div>
+                        </Link>
                       </TableCell>
                       <TableCell className="py-3 pl-9 pr-4">
                         <p className="text-[17px] font-bold text-[#131B3F] dark:text-white">
-                          {borrow.title}
+                          {borrow.bookId ? (
+                            <Link
+                              href={`/all-books/${borrow.bookId}`}
+                              className="transition-colors hover:text-[#3B4EF5] hover:underline hover:underline-offset-4"
+                            >
+                              {borrow.title}
+                            </Link>
+                          ) : (
+                            borrow.title
+                          )}
                         </p>
                       </TableCell>
                       <TableCell className="w-[210px] py-3 text-[15px] text-slate-600 dark:text-slate-300">

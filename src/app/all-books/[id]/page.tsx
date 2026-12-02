@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import ImageCard from "@/components/shared/ImageCard";
@@ -18,6 +19,22 @@ const toNumber = (value: number | string | undefined): number | null => {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
 };
+
+/** Tapping the button on a book the reader already holds just toasts them. */
+const alreadyBorrowedToast = () =>
+    toast("You have already borrowed this book — one copy per reader.", {
+        position: "bottom-left",
+        icon: <Check className="size-5 text-white" strokeWidth={3} aria-hidden="true" />,
+        style: {
+            borderRadius: "10px",
+            background: "#131B3F",
+            color: "#F8FAFC",
+            fontSize: "15px",
+            fontWeight: 500,
+            padding: "14px 18px",
+            boxShadow: "0 12px 30px -12px rgba(15, 23, 42, 0.5)",
+        },
+    });
 
 export default function BookDetailsPage(props: BookDetailsPageProps) {
     const { id } = use(props.params);
@@ -401,14 +418,26 @@ export default function BookDetailsPage(props: BookDetailsPageProps) {
                             {/* Actions */}
                             <div className="mt-8 flex flex-wrap gap-3">
                                 {activeBorrow ? (
-                                    <button
-                                        type="button"
-                                        onClick={handleReturn}
-                                        disabled={isReturning}
-                                        className="h-12 rounded-lg bg-emerald-600 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                        {isReturning ? "Returning..." : "Return This Book"}
-                                    </button>
+                                    <>
+                                        {/* Already held: the button changes colour and toasts
+                                            instead of borrowing a second copy. */}
+                                        <button
+                                            type="button"
+                                            onClick={alreadyBorrowedToast}
+                                            className="inline-flex h-12 items-center gap-2 rounded-lg bg-emerald-600 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                                        >
+                                            <Check className="size-4" strokeWidth={3} aria-hidden="true" />
+                                            Borrowed
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleReturn}
+                                            disabled={isReturning}
+                                            className="h-12 rounded-lg border border-slate-200 bg-white px-6 text-[15px] font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+                                        >
+                                            {isReturning ? "Returning..." : "Return This Book"}
+                                        </button>
+                                    </>
                                 ) : (
                                     <button
                                         type="button"
@@ -442,7 +471,14 @@ export default function BookDetailsPage(props: BookDetailsPageProps) {
                                     {activeBorrow.borrowedAt
                                         ? ` on ${new Date(activeBorrow.borrowedAt).toLocaleDateString()}`
                                         : ""}
-                                    . Return it when you are done.
+                                    . Return it below or{" "}
+                                    <Link
+                                        href="/my-borrows"
+                                        className="underline underline-offset-4 hover:text-emerald-700 dark:hover:text-emerald-300"
+                                    >
+                                        see it in My Borrows
+                                    </Link>
+                                    .
                                 </p>
                             ) : null}
                         </div>

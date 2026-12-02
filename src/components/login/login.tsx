@@ -43,141 +43,173 @@ const LoginPage = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setIsSubmitting(true);
 
-    const { error: signInError } = await authClient.signIn.email({ email, password });
+    try {
+      const { data, error: signInError } = await authClient.signIn.email({
+        email,
+        password,
+      });
 
-    setIsSubmitting(false);
+      if (signInError) {
+        setError(ERROR_MESSAGE);
+        return;
+      }
 
-    if (signInError) {
-      setError(ERROR_MESSAGE);
-      toast.error(ERROR_MESSAGE);
-      return;
+      // ✅ লগইন সফল হলে এই কাজগুলো হবে
+      if (data) {
+        console.log("Logged in user data:", data);
+        toast.success("You have signed in successfully.");
+        
+        router.push("/");
+        router.refresh();
+      } else {
+        setError(ERROR_MESSAGE);
+      }
+    } catch (err) {
+      console.error("Login Error:", err);
+      setError("Something went wrong. Please try again later.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    toast.success("Welcome back! You have signed in successfully.");
-    router.push("/");
-    router.refresh();
   };
-  const handlegoogleSignUp = async () => {
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-    });
 
-    if (error) {
-      toast.error(error.message ?? "Could not sign in with Google. Please try again.");
-      return;
+  const handleGoogleSignUp = async () => {
+    setIsGoogleLoading(true);
+    try {
+      const { data, error: googleError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/", // Better Auth-এ গুগল লগইনের পর কোথায় যাবে তা বলে দিতে হয়
+      });
+
+      if (googleError) {
+        // লগইন না হলে কোনো টোস্ট দেখাবে না
+        console.error("Google Sign-in Error:", googleError.message);
+        return;
+      }
+
+      // ✅ Better Auth-এ সোশ্যাল লগইনে সাধারণত data.url থাকে, সেখানে রিডাইরেক্ট করতে হয়
+      if (data?.url) {
+        window.location.href = data.url;
+      } else if (data) {
+        toast.success("You have signed in successfully.");
+        router.push("/");
+        router.refresh();
+      }
+    } catch (err) {
+      console.error("Google Login Error:", err);
+    } finally {
+      setIsGoogleLoading(false);
     }
-
-    toast.success("Welcome back! You have signed in with Google successfully.");
-  }
+  };
 
   return (
     <main className="flex flex-1 justify-center bg-slate-50 px-4 py-10 sm:px-6 sm:py-16 dark:bg-slate-950">
-        <div className="w-full max-w-[400px]">
-          <p className="text-xs font-medium uppercase tracking-wide text-blue-600 sm:text-sm dark:text-blue-400">
-            Member sign in
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            Welcome back
-          </h1>
-          <p className="mt-3 mb-6 text-sm text-gray-500 dark:text-slate-400">
-            Log in to borrow, add and manage your books.
-          </p>
+      <div className="w-full max-w-[400px]">
+        <p className="text-xs font-medium uppercase tracking-wide text-blue-600 sm:text-sm dark:text-blue-400">
+          Member sign in
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+          Welcome back
+        </h1>
+        <p className="mt-3 mb-6 text-sm text-gray-500 dark:text-slate-400">
+          Log in to borrow, add and manage your books.
+        </p>
 
-          <form onSubmit={handleLoginSubmit} noValidate>
-            {error && (
-              <div
-                role="alert"
-                className="mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-600 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
-              >
-                {error}
-              </div>
-            )}
-
-            <div>
-              <Label htmlFor="email" className="mb-1.5 text-slate-700 dark:text-slate-200">
-                Email
-              </Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="nusrat@example.com"
-                className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setError(null);
-                }}
-              />
-            </div>
-
-            <div className="mt-4">
-              <Label htmlFor="password" className="mb-1.5 text-slate-700 dark:text-slate-200">
-                Password
-              </Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  setError(null);
-                }}
-              />
-              <div className="mt-2 flex justify-end">
-                <Link
-                  href="/forgot-password"
-                  className="text-sm text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  Forget Password?
-                </Link>
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="mt-4 h-11 w-full rounded-md bg-blue-600 px-4 font-medium text-white hover:bg-blue-700 sm:h-10 dark:bg-blue-600"
+        <form onSubmit={handleLoginSubmit} noValidate>
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-600 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
             >
-              {isSubmitting ? "Logging in..." : "Log in"}
-            </Button>
-          </form>
+              {error}
+            </div>
+          )}
 
-          <div className="my-6 flex items-center gap-3">
-            <Separator className="flex-1" />
-            <span className="text-sm text-gray-400">or</span>
-            <Separator className="flex-1" />
+          <div>
+            <Label htmlFor="email" className="mb-1.5 text-slate-700 dark:text-slate-200">
+              Email
+            </Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="nusrat@example.com"
+              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setError(null);
+              }}
+            />
+          </div>
+
+          <div className="mt-4">
+            <Label htmlFor="password" className="mb-1.5 text-slate-700 dark:text-slate-200">
+              Password
+            </Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError(null);
+              }}
+            />
+            <div className="mt-2 flex justify-end">
+              <Link
+                href="/forgot-password"
+                className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+              >
+                Forget Password?
+              </Link>
+            </div>
           </div>
 
           <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            onClick={handlegoogleSignUp}
-
+            type="submit"
+            disabled={isSubmitting || isGoogleLoading}
+            className="mt-4 h-11 w-full rounded-md bg-blue-600 px-4 font-medium text-white hover:bg-blue-700 sm:h-10 dark:bg-blue-600"
           >
-            <GoogleIcon className="size-4" />
-            Continue with Google
+            {isSubmitting ? "Logging in..." : "Log in"}
           </Button>
+        </form>
 
-          <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
-            New to BookNook?{" "}
-            <Link href="/signup" className="text-blue-600 hover:underline dark:text-blue-400">
-              SignUp
-            </Link>
-          </p>
+        <div className="my-6 flex items-center gap-3">
+          <Separator className="flex-1" />
+          <span className="text-sm text-gray-400">or</span>
+          <Separator className="flex-1" />
         </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting || isGoogleLoading}
+          className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          onClick={handleGoogleSignUp}
+        >
+          <GoogleIcon className="size-4" />
+          {isGoogleLoading ? "Redirecting..." : "Continue with Google"}
+        </Button>
+
+        <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
+          New to BookNook?{" "}
+          <Link href="/signup" className="text-blue-600 hover:underline dark:text-blue-400">
+            SignUp
+          </Link>
+        </p>
+      </div>
     </main>
   );
 };

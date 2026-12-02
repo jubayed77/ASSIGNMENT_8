@@ -92,6 +92,8 @@ export type BorrowRecord = {
 /** A row rendered on `/my-borrows`. */
 export type BorrowRow = {
     borrowId: string;
+    /** Book this loan refers to, used to link the row to its details page. */
+    bookId: BookId;
     title: string;
     cover: string;
     borrowedAt: Date | null;
