@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import CoverArt from "@/components/shared/CoverArt";
 import ImageCard from "@/components/shared/ImageCard";
 import type { AllBooksPageProps, Book, BookFilter } from "@/types";
+import { Button } from "@/components/ui/button";
 
 const API_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/all-books`;
 
@@ -103,7 +104,7 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                     {FILTERS.map((filter) => {
                         const isActive = active === filter;
                         return (
-                            <button
+                            <Button
                                 key={filter}
                                 type="button"
                                 aria-pressed={isActive}
@@ -116,7 +117,7 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                                 )}
                             >
                                 {filter}
-                            </button>
+                            </Button>
                         );
                     })}
                 </div>
@@ -148,13 +149,13 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
                             <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
                                 Make sure the API server is running on port 8000, then reload this page.
                             </p>
-                            <button
+                            <Button
                                 type="button"
                                 onClick={() => window.location.reload()}
                                 className="mt-5 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
                             >
                                 Try again
-                            </button>
+                            </Button>
                         </div>
                     ) : visibleBooks.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900">

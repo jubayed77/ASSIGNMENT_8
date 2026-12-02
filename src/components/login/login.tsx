@@ -71,6 +71,17 @@ const LoginPage = () => {
     router.push("/");
     router.refresh();
   };
+  const handlegoogleSignUp = async () => {
+    const data = await authClient.signIn.social({
+      provider: "google",
+    });
+    toast.add({
+      type: "info",
+      title: "Continue with Google",
+      description: "Google sign in is not connected yet.",
+    });
+    console.log(data)
+  }
 
   return (
     <Toaster>
@@ -161,13 +172,8 @@ const LoginPage = () => {
             type="button"
             variant="outline"
             className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            onClick={() =>
-              toast.add({
-                type: "info",
-                title: "Continue with Google",
-                description: "Google sign in is not connected yet.",
-              })
-            }
+            onClick={handlegoogleSignUp}
+
           >
             <GoogleIcon className="size-4" />
             Continue with Google
@@ -181,7 +187,7 @@ const LoginPage = () => {
           </p>
         </div>
       </main>
-    </Toaster>
+    </Toaster >
   );
 };
 
