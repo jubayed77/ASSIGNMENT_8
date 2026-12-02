@@ -61,6 +61,8 @@ const SignUpPage = () => {
       email: user.email,
       password: user.password,
       image: user.photoUrl,
+      // Optional. Used with name + email to match which books are yours.
+      username: user.username?.trim() || undefined,
     });
 
     if (data) {
@@ -112,6 +114,20 @@ const SignUpPage = () => {
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="username" className="mb-1.5 text-slate-700 dark:text-slate-200">
+              Username <span className="text-xs text-gray-400">(optional)</span>
+            </Label>
+            <Input
+              id="username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              placeholder="nusratj"
+              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>
 

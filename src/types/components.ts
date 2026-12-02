@@ -142,6 +142,8 @@ export type SignUpFormData = {
     email: string;
     password: string;
     photoUrl: string;
+    /** Optional username; used with name + email to match a user's own books. */
+    username?: string;
 };
 
 /* ------------------------------------------------------- all-books (list/detail) */

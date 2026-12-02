@@ -12,6 +12,18 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+
+  // Optional username stored on each user. Used (together with name + email)
+  // to decide which added books belong to that user. See `@/lib/user-identity`.
+  user: {
+    additionalFields: {
+      username: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+    },
+  },
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID as string,

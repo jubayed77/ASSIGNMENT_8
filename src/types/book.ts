@@ -41,10 +41,20 @@ export type Book = {
     year?: BookNumber;
     /** Display name of whoever added the book. */
     userName?: string;
+    /** Display name of whoever added the book (alias of `userName`). */
+    name?: string;
     /** Email of whoever added the book. */
     userEmail?: string;
-    /** Alternate "added by" field. */
+    /** Email of whoever added the book (alias of `userEmail`). */
+    email?: string;
+    /** Username of whoever added the book. */
+    username?: string;
+    /** Alternate "added by" field (display name in `allBook`). */
     added_by?: string;
+    /** Email of whoever added the book (`allBook` field). */
+    added_email?: string;
+    /** ISO timestamp of when the book was added (books added in-app). */
+    addedAt?: string;
     /** Times this book has been borrowed (used by `popular-books`). */
     borrowCount?: number;
 };
@@ -123,6 +133,9 @@ export type AddBookPayload = {
     description?: string;
     userName?: string;
     userEmail?: string;
+    name?: string;
+    username?: string;
+    email?: string;
     [key: string]: string | undefined;
 };
 

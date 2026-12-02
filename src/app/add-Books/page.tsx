@@ -52,16 +52,17 @@ export default function AddBookPage(_props: AddBooksPageProps) {
 
     const formElement = event.currentTarget;
     const formData = new FormData(formElement);
-    formData.append("userName", user.name || "");
-    formData.append("userEmail", user.email || "");
 
+    // Identity (name + username + email) is taken from the server session, NOT
+    // sent by the client. The book is stored in our own database and only shown
+    // in this user's book list when name + username + email match.
     const payload = Object.fromEntries(formData.entries());
-    console.log("Book Data:", payload);
 
     setIsSubmitting(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URI}/add-book`, {
+      // Save to OUR database (POST /api/books), not the external library API.
+      const res = await fetch("/api/books", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

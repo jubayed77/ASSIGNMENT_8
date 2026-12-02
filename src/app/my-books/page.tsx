@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Trash2 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { identityKey } from "@/lib/user-identity";
 import type { Book, MyBooksPageProps } from "@/types";
 import ImageCard from "@/components/shared/ImageCard";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const API_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/all-books`;
+// Our own database API: returns only books added by the logged-in user,
+// matched by name + username + email. See `@/app/api/books`.
+const API_URL = "/api/books";
 
 /** Flat cover colors used when a book has no cover image of its own. */
 const covers = [
@@ -42,15 +45,19 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
   const user = session?.user;
 
   const [books, setBooks] = useState<Book[]>([]);
-  // Tracks which inbox has been fetched so loading can be derived instead of
-  // set synchronously inside the effect.
-  const [loadedEmail, setLoadedEmail] = useState<string | null>(null);
+  // Tracks which identity has been fetched so loading can be derived instead
+  // of set synchronously inside the effect.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Book | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const email = user?.email?.trim().toLowerCase();
-  const isLoading = isPending || (!!email && loadedEmail !== email);
+  // "Same user" = name + username + email (gmail) all match, case-insensitive.
+  // The server matches on this; `key` also drives re-fetch + loading state.
+  const email = user?.email?.trim().toLowerCase() ?? "";
+  const key = identityKey(user);
+  const canLoad = !!email;
+  const isLoading = isPending || (canLoad && loadedKey !== key);
 
   useEffect(() => {
     if (isPending || !email) return;
@@ -59,6 +66,7 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
 
     const loadBooks = async () => {
       try {
+        // Server filters to THIS user's books (name + username + email match).
         const res = await fetch(API_URL, { cache: "no-store" });
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
@@ -66,18 +74,12 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
         if (cancelled) return;
 
         const list = Array.isArray(data) ? (data as Book[]) : [];
-        setBooks(
-          list.filter(
-            (book) =>
-              (book.userEmail ?? "").trim().toLowerCase() === email ||
-              (book.added_by ?? "").trim().toLowerCase() === email
-          )
-        );
+        setBooks(list);
         setHasError(false);
       } catch {
         if (!cancelled) setHasError(true);
       } finally {
-        if (!cancelled) setLoadedEmail(email);
+        if (!cancelled) setLoadedKey(key);
       }
     };
 
@@ -86,7 +88,7 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [isPending, email]);
+  }, [isPending, email, key]);
 
   const handleDelete = async () => {
     if (!pendingDelete) return;
@@ -95,10 +97,10 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
     setIsDeleting(true);
 
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_SERVER_URI}/delete-book/${id}`,
-        { method: "DELETE" }
-      );
+      // Delete from OUR database; server only removes books matching this user.
+      const res = await fetch(`/api/books/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
       setBooks((current) => current.filter((book) => bookId(book) !== id));
@@ -162,7 +164,7 @@ export default function MyBooksPage(_props: MyBooksPageProps) {
                 Could not load your shelf
               </p>
               <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                Make sure the API server is running on port 8000, then reload
+                We could not read your books from the database. Please reload
                 this page.
               </p>
               <button

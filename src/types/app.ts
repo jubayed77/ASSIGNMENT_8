@@ -34,6 +34,8 @@ export type AppRouteParams = {
     "/all-books": Record<string, never>;
     "/all-books/[id]": { id: string };
     "/api/auth/[...all]": { all: string[] };
+    "/api/books": Record<string, never>;
+    "/api/books/[id]": { id: string };
     "/login": Record<string, never>;
     "/my-books": Record<string, never>;
     "/my-borrows": Record<string, never>;
