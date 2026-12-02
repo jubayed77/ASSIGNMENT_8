@@ -59,18 +59,25 @@ export function identityKey(identity: IdentityLike | null | undefined): string {
 }
 
 /**
- * Same user? Requires name AND username AND email to match.
- * An empty string on both sides counts as matching (e.g. user has no username),
- * but name and email must still match.
+ * Same user? name + email (gmail) must match. username must match too, but
+ * a record without a username still matches (not every book/user has one);
+ * only a real conflict on both sides rejects.
  */
 export function isSameUser(a: IdentityLike | null | undefined, b: IdentityLike | null | undefined): boolean {
     const left = readIdentity(a);
     const right = readIdentity(b);
-    return (
-        left.name === right.name &&
-        left.username === right.username &&
-        left.email === right.email
-    );
+
+    // name + email/gmail must always match.
+    if (left.name !== right.name) return false;
+    if (left.email !== right.email) return false;
+
+    // username must match too, but a record WITHOUT a username still matches
+    // (not every book/user has one); only a real conflict on both sides rejects.
+    if (left.username !== "" && right.username !== "" && left.username !== right.username) {
+        return false;
+    }
+
+    return true;
 }
 
 /** Does this stored book belong to `user`? */
