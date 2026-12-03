@@ -42,9 +42,9 @@ async function authHeaders(context: string): Promise<Record<string, string>> {
     };
 }
 
-/* ----------------------------------------------------------------- fetch */
 
-/** Read a short text snippet of an error body for logging (best effort). */
+
+
 async function safeBodyText(res: Response): Promise<string> {
     try {
         const text = await res.text();
@@ -56,27 +56,18 @@ async function safeBodyText(res: Response): Promise<string> {
 
 /** Options for {@link apiFetchJson} beyond the standard `RequestInit`. */
 type ApiFetchOptions = {
-    /**
-     * `true` (default) attaches `Authorization: Bearer <jwt>` for a protected
-     * endpoint. `false` marks a PUBLIC endpoint: no token is fetched and no
-     * `Authorization` header is sent (only `Content-Type`).
-     */
+    
     requireAuth?: boolean;
 };
 
-/**
- * `fetch` + JSON with optional auth, network-error handling and non-2xx
- * handling. Logs the real reason to the console and throws an `Error` whose
- * message contains the URL, HTTP status and response body so callers can show
- * it.
- */
+
 async function apiFetchJson(
     url: string,
     context: string,
     init: RequestInit = {},
     options: ApiFetchOptions = {}
 ): Promise<unknown> {
-    // Public endpoints skip the token entirely; protected ones require it.
+    
     const { requireAuth = true } = options;
     const headers = requireAuth ? await authHeaders(context) : publicHeaders();
 
@@ -84,7 +75,7 @@ async function apiFetchJson(
     try {
         res = await fetch(url, {
             ...init,
-            // Merge computed headers (auth + content type) with caller headers.
+            
             headers: { ...headers, ...(init.headers as Record<string, string>) },
         });
     } catch (error) {
@@ -113,13 +104,6 @@ async function apiFetchJson(
     }
 }
 
-/* ------------------------------------------------------------ public API */
-
-/**
- * GET {API}/all-books — full shelf, cached. (Only `/new-arrivals` and
- * `/popular-books` are treated as public here; `/all-books` behavior is
- * unchanged — a signed-in JWT is attached and required by this app.)
- */
 export async function getAllBooks(): Promise<Book[]> {
     const data = await apiFetchJson(
         `${API_BASE_URL}/all-books`,
@@ -135,13 +119,7 @@ export async function getAllBooks(): Promise<Book[]> {
     return asBookList(data);
 }
 
-/**
- * GET {API}/new-arrivals — latest additions, cached. PUBLIC endpoint.
- *
- * "New Arrival Books" section. Fetched WITHOUT any `Authorization` header and
- * WITHOUT calling `getTokenFormServer`; only `Content-Type: application/json`
- * is sent. No login / JWT required.
- */
+
 export async function getNewArrivals(): Promise<Book[]> {
     const data = await apiFetchJson(
         `${API_BASE_URL}/new-arrivals`,

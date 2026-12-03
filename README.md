@@ -22,13 +22,17 @@ npm install
 
 ### 2. Configure environment variables
 
-Create a `.env` file in the project root and add the values required by your auth/database setup, for example:
+Create a `.env` file in the project root (this file is gitignored; set the same values in your host's environment for production) and add the values required by your auth/database setup:
 
 ```env
-MONGODB_URL=
-BETTER_AUTH_URL=
-GITHUB_CLIENT_ID=
-GITHUB_CLIENT_SECRET=
+MONGODB_URL=                    # MongoDB connection string (required)
+MONGODB_DB=BookLibrary          # optional; database name
+BETTER_AUTH_SECRET=             # secret used to sign auth sessions/JWTs
+BETTER_AUTH_URL=                # public base URL of this app, e.g. https://example.com
+NEXT_PUBLIC_BETTER_AUTH_URL=    # optional; auth client base URL (defaults to same origin)
+NEXT_PUBLIC_SERVER_URI=         # base URL of the external book API (separate backend)
+GOOGLE_CLIENT_ID=               # Google OAuth client id
+GOOGLE_CLIENT_SECRET=           # Google OAuth client secret
 ```
 
 > Note: The repository currently includes auth/database wiring, but you must provide valid environment values before those features work.
