@@ -1,4 +1,5 @@
 # BookNook
+write by ai
 
 BookNook is a small online book library built with Next.js App Router. It provides a simple interface for browsing books, authentication screens, and account-focused pages like profile and book management.
 
