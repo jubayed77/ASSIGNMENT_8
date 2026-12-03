@@ -1,10 +1,4 @@
-/**
- * Per-book endpoints, scoped to the currently logged-in user
- * (name + username + email match). See `@/lib/books-store`.
- *
- *   PATCH  /api/books/[id] -> edit one book and save changes to the database
- *   DELETE /api/books/[id] -> remove one book
- */
+
 
 import { NextResponse } from "next/server";
 
@@ -13,7 +7,6 @@ import { getCurrentIdentity } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** Edit one book owned by the current user; returns the saved book. */
 export async function PATCH(
     request: Request,
     { params }: { params: Promise<{ id: string }> }
@@ -37,7 +30,6 @@ export async function PATCH(
         return NextResponse.json({ message: "Title and author are required." }, { status: 400 });
     }
 
-    // Copies: optional; when present it must be a number >= 0.
     let copies: number | undefined;
     if (body.copies !== undefined) {
         const raw = body.copies;

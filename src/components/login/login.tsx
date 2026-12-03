@@ -1,15 +1,19 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { toast } from "react-hot-toast";
+
 import { authClient } from "@/lib/auth-client";
+
 import type { GoogleIconProps } from "@/types";
 
 const ERROR_MESSAGE = "Incorrect email or password. Please try again.";
@@ -39,6 +43,7 @@ function GoogleIcon({ className }: GoogleIconProps) {
 
 const LoginPage = () => {
   const router = useRouter();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,18 +66,14 @@ const LoginPage = () => {
         return;
       }
 
-      // ✅ লগইন সফল হলে এই কাজগুলো হবে
       if (data) {
-        console.log("Logged in user data:", data);
         toast.success("You have signed in successfully.");
-        
         router.push("/");
         router.refresh();
       } else {
         setError(ERROR_MESSAGE);
       }
-    } catch (err) {
-      console.error("Login Error:", err);
+    } catch {
       setError("Something went wrong. Please try again later.");
     } finally {
       setIsSubmitting(false);
@@ -84,16 +85,13 @@ const LoginPage = () => {
     try {
       const { data, error: googleError } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/", // Better Auth-এ গুগল লগইনের পর কোথায় যাবে তা বলে দিতে হয়
+        callbackURL: "/",
       });
 
       if (googleError) {
-        // লগইন না হলে কোনো টোস্ট দেখাবে না
-        console.error("Google Sign-in Error:", googleError.message);
         return;
       }
 
-      // ✅ Better Auth-এ সোশ্যাল লগইনে সাধারণত data.url থাকে, সেখানে রিডাইরেক্ট করতে হয়
       if (data?.url) {
         window.location.href = data.url;
       } else if (data) {
@@ -101,8 +99,8 @@ const LoginPage = () => {
         router.push("/");
         router.refresh();
       }
-    } catch (err) {
-      console.error("Google Login Error:", err);
+    } catch {
+
     } finally {
       setIsGoogleLoading(false);
     }
@@ -111,6 +109,7 @@ const LoginPage = () => {
   return (
     <main className="flex flex-1 justify-center bg-slate-50 px-4 py-10 sm:px-6 sm:py-16 dark:bg-slate-950">
       <div className="w-full max-w-[400px]">
+
         <p className="text-xs font-medium uppercase tracking-wide text-blue-600 sm:text-sm dark:text-blue-400">
           Member sign in
         </p>
@@ -122,14 +121,15 @@ const LoginPage = () => {
         </p>
 
         <form onSubmit={handleLoginSubmit} noValidate>
-          {error && (
+
+          {error ? (
             <div
               role="alert"
               className="mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-600 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
             >
               {error}
             </div>
-          )}
+          ) : null}
 
           <div>
             <Label htmlFor="email" className="mb-1.5 text-slate-700 dark:text-slate-200">
@@ -141,7 +141,7 @@ const LoginPage = () => {
               type="email"
               autoComplete="email"
               placeholder="nusrat@example.com"
-              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
@@ -160,7 +160,7 @@ const LoginPage = () => {
               type="password"
               autoComplete="current-password"
               placeholder="••••••••"
-              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value);
@@ -170,7 +170,7 @@ const LoginPage = () => {
             <div className="mt-2 flex justify-end">
               <Link
                 href="/forgot-password"
-                className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+                className="inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline dark:text-blue-400"
               >
                 Forget Password?
               </Link>
@@ -180,7 +180,7 @@ const LoginPage = () => {
           <Button
             type="submit"
             disabled={isSubmitting || isGoogleLoading}
-            className="mt-4 h-11 w-full rounded-md bg-blue-600 px-4 font-medium text-white hover:bg-blue-700 sm:h-10 dark:bg-blue-600"
+            className="mt-4 h-11 w-full rounded-md bg-blue-600 px-4 font-medium text-white hover:bg-blue-700 dark:bg-blue-600"
           >
             {isSubmitting ? "Logging in..." : "Log in"}
           </Button>
@@ -196,7 +196,7 @@ const LoginPage = () => {
           type="button"
           variant="outline"
           disabled={isSubmitting || isGoogleLoading}
-          className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           onClick={handleGoogleSignUp}
         >
           <GoogleIcon className="size-4" />

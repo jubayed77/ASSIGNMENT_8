@@ -1,20 +1,31 @@
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
-import { auth } from './lib/auth'
-import { headers } from 'next/headers'
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 
 export async function proxy(request: NextRequest) {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    })
+  const { pathname } = request.nextUrl;
+  const hasSession = !!getSessionCookie(request);
 
-    if (!session?.user) {
-        return NextResponse.redirect(new URL('/login', request.url))
-    }
+  if (hasSession && (pathname === "/login" || pathname === "/signup")) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
 
-    return NextResponse.next()
+  if (!hasSession && pathname !== "/login" && pathname !== "/signup") {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-    matcher: ['/add-Books', '/my-books',"/all-books" ,'/all-books/:id',"/my-borrows","/profile"]
-}
+  matcher: [
+    "/login",
+    "/signup",
+    "/add-Books/:path*",
+    "/my-books/:path*",
+    "/my-borrows/:path*",
+    "/profile/:path*",
+    "/all-books/:path*",
+    "/all-books",
+  ],
+};

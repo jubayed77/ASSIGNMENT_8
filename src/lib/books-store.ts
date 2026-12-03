@@ -1,16 +1,4 @@
-/**
- * Server-side data layer for books added through OUR app.
- *
- * Books live in MongoDB collection `allBook` in the "BookLibrary" database
- * (the same collection the external library API uses). Each book carries a
- * snapshot of who added it; a user's book list = books whose stored identity
- * (name + username + email) matches the current user. See `@/lib/user-identity`.
- *
- * Real stored books use `added_by` (name) + `added_email`, `genre`, `image`;
- * we store those AND `name`/`userName`/`email`/`userEmail`/`username`, and
- * match reading every alias, so existing entries match too. Matching is done
- * in code (not a DB key query) so older books without helper keys still match.
- */
+
 
 import { ObjectId, type Collection, type WithId, type Document } from "mongodb";
 
@@ -23,10 +11,8 @@ import {
     type UserIdentity,
 } from "@/lib/user-identity";
 
-/** Collection holding books (existing external API + books added in-app). */
 export const BOOKS_COLLECTION = "allBook";
 
-/** Data accepted when adding a book (identity is taken from the session, not the client). */
 export type AddBookInput = {
     title: string;
     author: string;
@@ -36,11 +22,6 @@ export type AddBookInput = {
     description?: string;
 };
 
-/**
- * Fields a user may edit on their own book. Identity fields are never updated.
- * `copies` is applied only when it is a finite number >= 0; otherwise the
- * stored value is left unchanged.
- */
 export type UpdateBookInput = {
     title: string;
     author: string;
@@ -55,7 +36,6 @@ async function booksCollection(): Promise<Collection<Document>> {
     return db.collection(BOOKS_COLLECTION);
 }
 
-/** Read a string field, first present alias wins. */
 function pickString(doc: Document, keys: string[]): string {
     for (const key of keys) {
         const value = doc[key];
@@ -64,7 +44,6 @@ function pickString(doc: Document, keys: string[]): string {
     return "";
 }
 
-/** Convert a stored document into the app `Book` shape (string `_id`). */
 function serializeBook(doc: WithId<Document>): Book {
     const id = doc._id.toString();
     const name = pickString(doc, ["name", "userName", "added_by"]);
@@ -94,7 +73,6 @@ function serializeBook(doc: WithId<Document>): Book {
     };
 }
 
-/** Add a book, stamping it with the adder's identity. */
 export async function addBook(input: AddBookInput, identity: UserIdentity): Promise<Book> {
     const collection = await booksCollection();
 
@@ -112,7 +90,7 @@ export async function addBook(input: AddBookInput, identity: UserIdentity): Prom
     const doc: Document = {
         title: input.title.trim(),
         author: input.author.trim(),
-        // schema-compatible with existing `allBook` entries…
+
         genre: category,
         category,
         image,
@@ -121,7 +99,7 @@ export async function addBook(input: AddBookInput, identity: UserIdentity): Prom
         description: (input.description ?? "").trim(),
         added_by: name,
         added_email: email,
-        // …plus explicit identity + normalized match keys.
+
         name,
         userName: name,
         username,
@@ -137,10 +115,6 @@ export async function addBook(input: AddBookInput, identity: UserIdentity): Prom
     return serializeBook({ ...doc, _id: result.insertedId });
 }
 
-/**
- * Books added by THIS user. Matches name + username + email (all normalized).
- * Returns newest first.
- */
 export async function listBooksForUser(identity: UserIdentity): Promise<Book[]> {
     const collection = await booksCollection();
     const docs = await collection.find({}).toArray();
@@ -155,10 +129,6 @@ export async function listBooksForUser(identity: UserIdentity): Promise<Book[]> 
         .map(serializeBook);
 }
 
-/**
- * Delete one book, but only if it belongs to THIS user (identity match).
- * Returns true when a document was removed.
- */
 export async function deleteBookForUser(id: string, identity: UserIdentity): Promise<boolean> {
     if (!ObjectId.isValid(id)) return false;
 
@@ -173,12 +143,6 @@ export async function deleteBookForUser(id: string, identity: UserIdentity): Pro
     return result.deletedCount === 1;
 }
 
-/**
- * Update one book, but only if it belongs to THIS user (identity match).
- * Editable content fields are replaced (`category` + `genre`,
- * `image` + `imageUrl` kept in sync); identity fields are untouched.
- * Returns the updated book, or `null` when not found / not owned.
- */
 export async function updateBookForUser(
     id: string,
     input: UpdateBookInput,

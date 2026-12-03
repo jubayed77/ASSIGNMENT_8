@@ -1,12 +1,4 @@
-/**
- * Our own books API (MongoDB "BookLibrary".books), NOT the external library API.
- *
- *   POST /api/books  -> add a book for the logged-in user
- *   GET  /api/books  -> list ONLY books added by the logged-in user
- *
- * Identity (name + username + email) is read from the server session, then
- * stored on the book and matched back. See `@/lib/user-identity`.
- */
+
 
 import { NextResponse } from "next/server";
 
@@ -15,7 +7,6 @@ import { getCurrentIdentity } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** Add a book for the current user. */
 export async function POST(request: Request): Promise<NextResponse> {
     const identity = await getCurrentIdentity();
     if (!identity) {
@@ -59,7 +50,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 }
 
-/** List books added by the current user (name + username + email match). */
 export async function GET(): Promise<NextResponse> {
     const identity = await getCurrentIdentity();
     if (!identity) {

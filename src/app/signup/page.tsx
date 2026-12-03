@@ -1,3 +1,4 @@
+
 import type { SignupPageProps } from "@/types";
 import SignUpPage from "@/components/signup/signUp";
 

@@ -1,5 +1,6 @@
-import React from "react";
+
 import { cn } from "@/lib/utils";
+
 import type { HowBorrowingWorksStep } from "@/types";
 
 const steps: HowBorrowingWorksStep[] = [
@@ -24,28 +25,27 @@ export default function HowBorrowingWorks() {
   return (
     <section
       aria-labelledby="how-borrowing-works-heading"
-      className="w-full bg-[#F7F8FA] px-4 pb-12 sm:px-6 md:pb-16 lg:px-10 dark:bg-slate-950"
+      className="w-full bg-[#F7F8FA]  px-4 pb-12 sm:px-6 md:pb-16 lg:px-10 dark:bg-slate-950"
     >
       <div className="mx-auto w-full max-w-[1240px]">
-        {/* Section header */}
+
         <p className="text-sm font-medium text-[#3B4EF5] dark:text-[#a9b4ff]">
-          Simple steps
+
         </p>
         <h2
           id="how-borrowing-works-heading"
           style={{ fontFamily: "var(--font-body), Inter, sans-serif" }}
-          className="mt-1 text-[34px] leading-none font-extrabold tracking-[-0.035em] text-[#131B3F] sm:text-[40px] dark:text-white"
+          className="mt-3 text-[34px] leading-none font-extrabold tracking-[-0.035em] text-[#131B3F] sm:text-[40px] dark:text-white"
         >
           How borrowing works
         </h2>
 
-        {/* Steps */}
         <ol className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
           {steps.map((step, index) => (
             <li
               key={step.title}
               className={cn(
-                "flex min-h-[220px] flex-col rounded-2xl p-7 sm:min-h-[240px] sm:p-8",
+                "flex min-h-[220px] flex-col rounded-2xl p-6 sm:min-h-[240px] sm:p-8",
                 step.tone
               )}
             >

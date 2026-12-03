@@ -1,15 +1,19 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+
 import Link from "next/link";
-import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
+
+import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+
 import { authClient } from "@/lib/auth-client";
+
 import type { GoogleIconProps, SignUpFormData } from "@/types";
 
 function GoogleIcon({ className }: GoogleIconProps) {
@@ -46,11 +50,11 @@ const SignUpPage = () => {
   const passwordInvalid =
     (passwordTouched || submitted) && !isPasswordValid(password);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setSubmitted(true);
 
-    const formData = new FormData(e.currentTarget);
+    const formData = new FormData(event.currentTarget);
     const user = Object.fromEntries(formData.entries()) as SignUpFormData;
 
     if (!isPasswordValid(user.password)) {
@@ -69,49 +73,39 @@ const SignUpPage = () => {
       });
 
       if (error || !data) {
-        // সাইনআপ না হলে কোনো টোস্ট দেখাবে না
-        console.error("Signup Error:", error?.message || "Sign up failed.");
         return;
       }
 
-      // ✅ সফল সাইনআপের পর টোস্ট এবং রিডাইরেক্ট
       toast.success("Account created successfully! Welcome to BookNook.");
-      
-      // সেশন সেট হওয়ার জন্য সামান্য সময় দিন অথবা সরাসরি হোমে পাঠান
       router.push("/");
       router.refresh();
+    } catch {
 
-    } catch (err) {
-      console.error("Signup Error:", err);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handlegoogleSignUp = async () => {
+  const handleGoogleSignUp = async () => {
     setIsGoogleLoading(true);
     try {
       const { data, error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/", // গুগল লগইনের পর হোমে যাবে
+        callbackURL: "/",
       });
 
       if (error) {
-        // সাইনআপ না হলে কোনো টোস্ট দেখাবে না
-        console.error("Google Sign-up Error:", error.message);
         return;
       }
 
-      // ✅ Better Auth-এ সোশ্যাল লগইনে data.url থাকে, সেখানে রিডাইরেক্ট করতে হয়
       if (data?.url) {
         window.location.href = data.url;
       } else if (data) {
         toast.success("You have signed up with Google successfully!");
         router.push("/");
-        // router.refresh();
       }
-    } catch (err) {
-      console.error("Google Signup Error:", err);
+    } catch {
+
     } finally {
       setIsGoogleLoading(false);
     }
@@ -120,6 +114,7 @@ const SignUpPage = () => {
   return (
     <main className="flex flex-1 justify-center bg-slate-50 px-4 py-10 sm:px-6 sm:py-16 dark:bg-slate-950">
       <div className="w-full max-w-[450px]">
+
         <p className="text-xs font-medium uppercase tracking-wide text-blue-600 sm:text-sm dark:text-blue-400">
           New member
         </p>
@@ -131,6 +126,7 @@ const SignUpPage = () => {
         </p>
 
         <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+
           <div>
             <Label htmlFor="name" className="mb-1.5 text-slate-700 dark:text-slate-200">
               Name
@@ -141,7 +137,7 @@ const SignUpPage = () => {
               type="text"
               autoComplete="name"
               placeholder="Nusrat Jahan"
-              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
@@ -158,7 +154,7 @@ const SignUpPage = () => {
               type="text"
               autoComplete="username"
               placeholder="nusratj"
-              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>
 
@@ -172,7 +168,7 @@ const SignUpPage = () => {
               type="email"
               autoComplete="email"
               placeholder="nusrat@example.com"
-              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
@@ -188,7 +184,7 @@ const SignUpPage = () => {
               name="photoUrl"
               type="url"
               placeholder="https://example.com/your-image.jpg"
-              className="h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               value={photoUrl}
               onChange={(event) => setPhotoUrl(event.target.value)}
             />
@@ -205,8 +201,8 @@ const SignUpPage = () => {
               autoComplete="new-password"
               className={
                 passwordInvalid
-                  ? "h-11 rounded-md border-red-500 bg-white focus-visible:border-red-500 focus-visible:ring-red-500/20 sm:h-10 dark:bg-slate-900"
-                  : "h-11 rounded-md border-gray-300 bg-white sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  ? "h-11 rounded-md border-red-500 bg-white focus-visible:border-red-500 focus-visible:ring-red-500/20 dark:bg-slate-900"
+                  : "h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               }
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -215,18 +211,18 @@ const SignUpPage = () => {
               aria-describedby={passwordInvalid ? "password-error" : undefined}
               required
             />
-            {passwordInvalid && (
+            {passwordInvalid ? (
               <p id="password-error" className="mt-1 text-xs text-red-500 dark:text-red-400">
                 Password needs an uppercase letter, a lowercase letter and at
                 least 6 characters.
               </p>
-            )}
+            ) : null}
           </div>
 
           <Button
             type="submit"
             disabled={isSubmitting || isGoogleLoading}
-            className="mt-2 h-11 w-full rounded-md bg-[#3B28CC] px-4 font-medium text-white hover:bg-[#3220b8] sm:h-10 sm:mt-6"
+            className="mt-2 h-11 w-full rounded-md bg-[#3B28CC] px-4 font-medium text-white hover:bg-[#3220b8]"
           >
             {isSubmitting ? "Creating account..." : "SignUp"}
           </Button>
@@ -239,11 +235,11 @@ const SignUpPage = () => {
         </div>
 
         <Button
-          onClick={handlegoogleSignUp}
+          onClick={handleGoogleSignUp}
           disabled={isSubmitting || isGoogleLoading}
           type="button"
           variant="outline"
-          className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 sm:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <GoogleIcon className="size-4" />
           {isGoogleLoading ? "Redirecting..." : "Continue with Google"}

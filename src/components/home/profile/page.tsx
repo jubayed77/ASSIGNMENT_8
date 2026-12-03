@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
-import type { UserMenuProps } from "@/types";
+
 import { toast } from "react-hot-toast";
 import { User, LogOut } from "lucide-react";
 
@@ -18,7 +17,10 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
-// এখানে default export করে দিয়েছি
+import { authClient } from "@/lib/auth-client";
+
+import type { UserMenuProps } from "@/types";
+
 export default function UserMenu(_props?: UserMenuProps) {
   const { data: session } = authClient.useSession();
   const router = useRouter();
@@ -42,7 +44,7 @@ export default function UserMenu(_props?: UserMenuProps) {
         render={
           <Button
             variant="ghost"
-            className="relative h-10 rounded-full px-2 flex items-center gap-2 hover:bg-slate-100 focus-visible:ring-0"
+            className="relative h-11 min-h-11 rounded-full px-2 flex items-center gap-2 hover:bg-slate-100 focus-visible:ring-0"
           />
         }
       >
@@ -52,26 +54,25 @@ export default function UserMenu(_props?: UserMenuProps) {
             {user.name?.charAt(0).toUpperCase() || "U"}
           </AvatarFallback>
         </Avatar>
-        <span className="text-sm font-medium text-slate-700 hidden md:block">
+        <span className="max-w-[10rem] truncate text-sm font-medium text-slate-700 hidden md:block">
           {user.name}
         </span>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="w-56" align="end">
+      <DropdownMenuContent className="w-56 max-w-[calc(100vw-2rem)]" align="end">
         <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none text-slate-900">
+          <div className="flex flex-col space-y-1 min-w-0">
+            <p className="text-sm font-medium leading-none text-slate-900 truncate">
               {user.name}
             </p>
-            <p className="text-xs leading-none text-slate-500">
+            <p className="text-xs leading-none text-slate-500 truncate">
               {user.email}
             </p>
           </div>
         </DropdownMenuLabel>
-        
+
         <DropdownMenuSeparator />
-        
-        {/* My Profile */}
+
         <DropdownMenuItem
           className="cursor-pointer"
           nativeButton={false}
@@ -82,8 +83,7 @@ export default function UserMenu(_props?: UserMenuProps) {
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        
-        {/* Logout */}
+
         <DropdownMenuItem
           onClick={handleLogout}
           className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50"

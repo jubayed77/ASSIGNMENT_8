@@ -58,8 +58,7 @@ function Carousel({
     },
     plugins
   )
-  // Scroll capability is read from the embla instance (an external store)
-  // instead of being synced with setState inside an effect.
+
   const subscribe = React.useCallback(
     (onChange: () => void) => {
       if (!api) return () => {}

@@ -1,11 +1,4 @@
-/**
- * Type for every TypeScript file and folder in `src`.
- *
- * Generated list: one `typeof import(...)` alias per module. `globals.css`
- * (and any other non-TypeScript asset) has no TypeScript type; `src/types`
- * itself is excluded. Folder-level types live in `app.ts`, `book.ts`,
- * `components.ts`, `hooks.ts`, `lib.ts`, `ui.ts`.
- */
+
 
 export type ModuleAppAddBooksPage = typeof import("@/app/add-Books/page");
 export type ModuleAppAllBooksIdPage = typeof import("@/app/all-books/[id]/page");
