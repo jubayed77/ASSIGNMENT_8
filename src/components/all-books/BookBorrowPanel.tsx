@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,8 +12,17 @@ import getTokenFormClient from "@/lib/getTokenFormClient";
 
 import type { Book, BorrowRecord } from "@/types";
 
-const BORROW_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/borrow-book`;
-const RETURN_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/return-book`;
+// Same normalization as `@/lib/books` / `MyBorrowsClient`: trim stray
+// whitespace and strip trailing slashes so we never call `//borrow-book`.
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_SERVER_URI ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000"
+)
+  .trim()
+  .replace(/\/+$/, "");
+const BORROW_URL = `${API_BASE_URL}/borrow-book`;
+const RETURN_URL = `${API_BASE_URL}/return-book`;
 
 /* --------------------------------------------------------------- helpers */
 
@@ -53,17 +62,35 @@ const borrowButtonLabel = (
 
 /** Read `message` off an unknown JSON body, if present. */
 const messageFrom = (data: unknown, fallback: string): string => {
-  if (data && typeof data === "object" && "message" in data) {
-    return String((data as { message: unknown }).message);
+  if (data && typeof data === "object") {
+    for (const key of ["message", "msg", "error"] as const) {
+      if (key in data) {
+        const value = (data as Record<string, unknown>)[key];
+        if (value !== undefined && value !== null && value !== "") return String(value);
+      }
+    }
   }
   return fallback;
 };
 
-/** Read `borrowId` off an unknown JSON body, if present. */
+/** Read the newly-created borrow record id off common API response shapes. */
 const borrowIdFrom = (data: unknown): string => {
-  if (data && typeof data === "object" && "borrowId" in data) {
-    return String((data as { borrowId: unknown }).borrowId);
+  if (!data || typeof data !== "object") return "";
+
+  const record = data as Record<string, unknown>;
+  for (const key of ["borrowId", "_id", "id", "insertedId"] as const) {
+    const value = record[key];
+    if (value !== undefined && value !== null && value !== "") return String(value);
   }
+
+  for (const key of ["borrow", "record", "data"] as const) {
+    const value = record[key];
+    if (value && typeof value === "object") {
+      const nested = borrowIdFrom(value);
+      if (nested) return nested;
+    }
+  }
+
   return "";
 };
 
@@ -97,16 +124,28 @@ export default function BookBorrowPanel({
   const router = useRouter();
 
   const totalCopies = toNumber(book.copies);
-  const initialLeft =
+  const borrowedCount = toNumber(book.borrowed) ?? 0;
+  const rawLeft =
     toNumber(book.copiesLeft) ??
-    (totalCopies !== null
-      ? Math.max(totalCopies - (toNumber(book.borrowed) ?? 0), 0)
-      : null);
+    (totalCopies !== null ? Math.max(totalCopies - borrowedCount, 0) : null);
+  // Clamp into [0, totalCopies]: a stale `copiesLeft` must never make a
+  // book borrowable when total copies is 0, nor inflate availability.
+  const initialLeft =
+    rawLeft === null
+      ? null
+      : totalCopies !== null
+        ? Math.min(Math.max(rawLeft, 0), totalCopies)
+        : Math.max(rawLeft, 0);
+
+  // MongoDB stores `_id`; the route parameter is only how we found the book.
+  const bookId = String(book._id || book.id || id);
 
   const [leftCopies, setLeftCopies] = useState<number | null>(initialLeft);
   const [activeBorrow, setActiveBorrow] = useState<BorrowRecord | null>(initialBorrow);
   const [isBorrowing, setIsBorrowing] = useState(false);
   const [isReturning, setIsReturning] = useState(false);
+  const borrowInFlight = useRef(false);
+  const returnInFlight = useRef(false);
 
   const addedBy = book.userName?.trim() || book.added_by?.trim() || "BookNook reader";
   const addedByEmail = book.userEmail?.trim() || "";
@@ -118,12 +157,15 @@ export default function BookBorrowPanel({
       router.push("/login");
       return;
     }
-    if (isBorrowing || activeBorrow) return;
+    // Local guard closes the gap between click and React re-render; the backend
+    // remains authoritative for duplicate/no-copy checks.
+    if (isBorrowing || activeBorrow || borrowInFlight.current) return;
     if (leftCopies !== null && leftCopies <= 0) {
       toast.error("No copies left right now");
       return;
     }
 
+    borrowInFlight.current = true;
     setIsBorrowing(true);
     try {
       const token = await getTokenFormClient();
@@ -138,11 +180,11 @@ export default function BookBorrowPanel({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          bookId: id,
-          userEmail: user.email,
+          bookId,
+          userEmail: user.email.trim().toLowerCase(),
           userName: user.name,
         }),
       });
@@ -156,8 +198,9 @@ export default function BookBorrowPanel({
 
       setActiveBorrow({
         _id: borrowIdFrom(data),
-        bookId: id,
-        userEmail: user.email,
+        bookId,
+        userEmail: user.email.trim().toLowerCase(),
+        userName: user.name,
         returned: false,
         borrowedAt: new Date().toISOString(),
       });
@@ -170,14 +213,17 @@ export default function BookBorrowPanel({
           : "Could not borrow this book. Please try again.";
       toast.error(message);
     } finally {
+      borrowInFlight.current = false;
       setIsBorrowing(false);
     }
   };
 
   // POST /return-book on the external Express API; Bearer JWT required.
   const handleReturn = async () => {
-    if (!user?.email || !activeBorrow?._id || isReturning) return;
+    const borrowId = activeBorrow?._id || activeBorrow?.id;
+    if (!user?.email || !borrowId || isReturning || returnInFlight.current) return;
 
+    returnInFlight.current = true;
     setIsReturning(true);
     try {
       const token = await getTokenFormClient();
@@ -192,9 +238,9 @@ export default function BookBorrowPanel({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ borrowId: activeBorrow._id }),
+        body: JSON.stringify({ borrowId }),
       });
 
       const data: unknown = await res.json().catch(() => null);
@@ -215,6 +261,7 @@ export default function BookBorrowPanel({
           : "Could not return this book. Please try again.";
       toast.error(message);
     } finally {
+      returnInFlight.current = false;
       setIsReturning(false);
     }
   };

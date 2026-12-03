@@ -1,11 +1,27 @@
 
 
 import { NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { deleteBookForUser, updateBookForUser, type UpdateBookInput } from "@/lib/books-store";
 import { getCurrentIdentity } from "@/lib/session";
+import { BOOKS_CACHE_TAG } from "@/lib/books";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * A book changed in our DB. The shared `allBook` collection also backs the
+ * public shelf (`/all-books`, `/all-books/[id]`, …) which caches fetches
+ * under BOOKS_CACHE_TAG. Expire everything immediately so the next visit
+ * re-reads fresh data instead of waiting out BOOKS_REVALIDATE_SECONDS.
+ */
+function revalidateBookViews(): void {
+    // `{ expire: 0 }`: never serve stale; next request blocks for fresh data.
+    revalidateTag(BOOKS_CACHE_TAG, { expire: 0 });
+    // `/all-books` layout covers `/all-books` itself and every `/all-books/[id]`.
+    revalidatePath("/all-books", "layout");
+    revalidatePath("/my-books");
+}
 
 export async function PATCH(
     request: Request,
@@ -64,6 +80,7 @@ export async function PATCH(
         if (!book) {
             return NextResponse.json({ message: "Book not found." }, { status: 404 });
         }
+        revalidateBookViews();
         return NextResponse.json(book);
     } catch (error) {
         const message = error instanceof Error ? error.message : "Could not update the book.";
@@ -87,6 +104,7 @@ export async function DELETE(
         if (!removed) {
             return NextResponse.json({ message: "Book not found." }, { status: 404 });
         }
+        revalidateBookViews();
         return NextResponse.json({ ok: true });
     } catch (error) {
         const message = error instanceof Error ? error.message : "Could not delete the book.";

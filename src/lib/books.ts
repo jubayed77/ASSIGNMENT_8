@@ -115,6 +115,8 @@ export async function getAllBooks(): Promise<Book[]> {
                 tags: [BOOKS_CACHE_TAG],
             },
         }
+        // Requires JWT: `apiFetchJson` defaults `requireAuth` to `true`,
+        // adding `Authorization: Bearer …` via `getTokenFormServer()`.
     );
     return asBookList(data);
 }

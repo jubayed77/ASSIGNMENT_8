@@ -96,6 +96,9 @@ async function BookDetailsContent({ id }: { id: string }) {
     return <BookNotFound />;
   }
 
+  // Borrow records are keyed by MongoDB `_id`, not the slug/route parameter.
+  const bookId = String(book._id || book.id || id);
+
   let borrow: BorrowRecord | null = null;
   if (identity?.email) {
     try {
@@ -104,7 +107,7 @@ async function BookDetailsContent({ id }: { id: string }) {
       );
       borrow =
         records.find(
-          (item) => String(item.bookId) === id && item.returned !== true
+          (item) => String(item.bookId) === bookId && item.returned !== true
         ) ?? null;
     } catch {
 
@@ -174,8 +177,8 @@ async function BookDetailsContent({ id }: { id: string }) {
         </p>
 
         <BookBorrowPanel
-          key={id}
-          id={id}
+          key={bookId}
+          id={bookId}
           book={book}
           initialBorrow={borrow}
           user={user}

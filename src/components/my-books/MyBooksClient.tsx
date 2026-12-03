@@ -3,6 +3,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Trash2 } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -67,6 +68,7 @@ type MyBooksClientProps = {
 };
 
 export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
+  const router = useRouter();
   const [books, setBooks] = useState<Book[]>(initialBooks);
   const [pendingDelete, setPendingDelete] = useState<Book | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -172,6 +174,9 @@ export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
       );
       setEditingId(null);
       setSaveError(null);
+      // Re-fetch server components; the API expired the shared books cache,
+      // so /all-books and /all-books/[id] render fresh data next visit.
+      router.refresh();
     } catch (error) {
       // Keep the dialog open with the user's edits so they can retry.
       setSaveError(error instanceof Error ? error.message : "Could not save changes.");
@@ -207,6 +212,9 @@ export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
 
       setBooks((current) => current.filter((book) => bookId(book) !== id));
       setPendingDelete(null);
+      // Re-fetch server components; the API expired the shared books cache,
+      // so /all-books and /all-books/[id] render fresh data next visit.
+      router.refresh();
     } catch {
       // Keep the dialog open so the user can retry.
     } finally {

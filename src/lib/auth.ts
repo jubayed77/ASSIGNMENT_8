@@ -7,7 +7,15 @@ import { jwt } from "better-auth/plugins";
 const client = new MongoClient(process.env.MONGODB_URL as string);
 const db = client.db("BookLibrary");
 
+// The public origin this app is served from. Used for the auth base URL and,
+// crucially, embedded as `iss`/`aud` in every JWT we issue so the external API
+// can locate our JWKS endpoint (`${baseURL}/api/auth/jwks`) to verify tokens.
+const baseURL =
+  process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "") || undefined;
+
 export const auth = betterAuth({
+  baseURL,
+  secret: process.env.BETTER_AUTH_SECRET || undefined,
   database: mongodbAdapter(db, { client }),
   emailAndPassword: { enabled: true },
   user: {

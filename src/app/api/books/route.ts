@@ -1,9 +1,11 @@
 
 
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 
 import { addBook, listBooksForUser, type AddBookInput } from "@/lib/books-store";
 import { getCurrentIdentity } from "@/lib/session";
+import { BOOKS_CACHE_TAG } from "@/lib/books";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,11 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     try {
         const book = await addBook(input, identity);
+
+        // A new book can affect public shelves/new arrivals; expire immediately
+        // for the next request instead of waiting for `BOOKS_REVALIDATE_SECONDS`.
+        revalidateTag(BOOKS_CACHE_TAG, { expire: 0 });
+
         return NextResponse.json(book, { status: 201 });
     } catch (error) {
         const message = error instanceof Error ? error.message : "Could not add the book.";

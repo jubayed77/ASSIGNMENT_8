@@ -59,6 +59,8 @@ function serializeBook(doc: WithId<Document>): Book {
         category,
         genre: category,
         copies: (doc.copies as number | string | undefined) ?? undefined,
+        copiesLeft: (doc.copiesLeft as number | string | undefined) ?? (doc.leftCopies as number | string | undefined) ?? undefined,
+        borrowed: (doc.borrowed as number | string | undefined) ?? undefined,
         imageUrl: image,
         image,
         description: pickString(doc, ["description"]),
@@ -96,6 +98,8 @@ export async function addBook(input: AddBookInput, identity: UserIdentity): Prom
         image,
         imageUrl: image,
         copies,
+        copiesLeft: copies,
+        borrowed: 0,
         description: (input.description ?? "").trim(),
         added_by: name,
         added_email: email,
@@ -143,6 +147,17 @@ export async function deleteBookForUser(id: string, identity: UserIdentity): Pro
     return result.deletedCount === 1;
 }
 
+/** Coerce a number-or-string DB value to a non-negative integer count. */
+function toCount(value: unknown): number {
+    const parsed =
+        typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value)
+              : NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+}
+
 export async function updateBookForUser(
     id: string,
     input: UpdateBookInput,
@@ -171,7 +186,16 @@ export async function updateBookForUser(
     };
 
     if (typeof input.copies === "number" && Number.isFinite(input.copies) && input.copies >= 0) {
-        changes.copies = Math.floor(input.copies);
+        const newCopies = Math.floor(input.copies);
+        // Currently borrowed copies stay out; available = total - borrowed.
+        const borrowedOut = toCount(doc.borrowed);
+        const left = Math.max(newCopies - borrowedOut, 0);
+        changes.copies = newCopies;
+        // Keep availability in sync with total. The borrow panel and the
+        // external API read `copiesLeft`/`leftCopies`, which would otherwise
+        // keep the value written at add time (book stays borrowable at 0).
+        changes.copiesLeft = left;
+        changes.leftCopies = left;
     }
 
     const updated = await collection.findOneAndUpdate(

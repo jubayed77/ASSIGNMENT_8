@@ -21,8 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import getTokenFormClient from "@/lib/getTokenFormClient";
-
 import type { BookCategory } from "@/types";
 
 const categoryLabels: Record<BookCategory, string> = {
@@ -73,19 +71,13 @@ export default function AddBookForm({ user }: AddBookFormProps) {
 
     try {
 
-      const token = await getTokenFormClient();
-
-      if (!token) {
-        toast.error("Not authenticated");
-        return;
-      }
-
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URI}/add-book`, {
+      // Any signed-in user can add a book; this route checks login, not admin.
+      const res = await fetch("/api/books", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          authorization: `Bearer ${token}`,
         },
+        credentials: "same-origin",
         body: JSON.stringify(payload),
       });
 
@@ -97,7 +89,7 @@ export default function AddBookForm({ user }: AddBookFormProps) {
 
       toast.success(`Book added by ${user.name || "you"}!`);
       formElement.reset();
-      router.refresh();
+      router.push("/#new-arrivals");
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Could not add the book"
