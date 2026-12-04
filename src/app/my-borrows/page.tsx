@@ -131,7 +131,7 @@ function rowsFrom(records: BorrowRecord[], books: Book[]): BorrowRowView[] {
     rows.push({
       borrowId,
       bookId: String(record.bookId ?? ""),
-      title: record.bookTitle?.trim() || book?.title?.trim() || "Untitled",
+      title: record.bookTitle?.trim() || book?.title?.trim() || "Unknown Book",
       cover: book?.imageUrl?.trim() || book?.image?.trim() || "",
       borrowedAtLabel: formatDate(borrowedAt),
       dueAtLabel: formatDate(dueAt),

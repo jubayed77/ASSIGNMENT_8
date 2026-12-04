@@ -14,7 +14,30 @@ import { Separator } from "@/components/ui/separator";
 
 import { authClient } from "@/lib/auth-client";
 
-import type { GoogleIconProps, SignUpFormData } from "@/types";
+import type { GoogleIconProps } from "@/types";
+
+const GOOGLE_ERROR_MESSAGE = "Google sign-in failed. Please try again.";
+const SIGNUP_ERROR_MESSAGE = "Could not create your account. Please try again.";
+
+type AuthErrorShape = {
+  message?: unknown;
+  code?: unknown;
+  status?: unknown;
+  statusText?: unknown;
+};
+
+/** Better Auth returns `{ data, error }`; extract the REAL message + log it. */
+function authErrorMessage(error: unknown, fallback: string): string {
+  if (!error) return fallback;
+  if (typeof error === "string") return error.trim() || fallback;
+  if (typeof error === "object") {
+    const e = error as AuthErrorShape;
+    if (typeof e.message === "string" && e.message.trim()) return e.message;
+    if (typeof e.statusText === "string" && e.statusText.trim()) return e.statusText;
+    if (typeof e.code === "string" && e.code.trim()) return `${fallback} (${e.code})`;
+  }
+  return fallback;
+}
 
 function GoogleIcon({ className }: GoogleIconProps) {
   return (
@@ -39,6 +62,7 @@ const SignUpPage = () => {
   const router = useRouter();
 
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [password, setPassword] = useState("");
@@ -56,10 +80,7 @@ const SignUpPage = () => {
     setSubmitted(true);
     setError(null);
 
-    const formData = new FormData(event.currentTarget);
-    const user = Object.fromEntries(formData.entries()) as SignUpFormData;
-
-    if (!isPasswordValid(user.password)) {
+    if (!name.trim() || !email.trim() || !isPasswordValid(password)) {
       return;
     }
 
@@ -67,23 +88,32 @@ const SignUpPage = () => {
 
     try {
       const { data, error: signUpError } = await authClient.signUp.email({
-        name: user.name.trim(),
-        email: user.email.trim(),
-        password: user.password,
-        image: user.photoUrl.trim() || undefined,
-        username: user.username?.trim() || undefined,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        image: photoUrl.trim() || undefined,
+        username: username.trim() || undefined,
       });
 
-      if (signUpError || !data) {
-        setError(signUpError?.message || "Could not create your account. Please try again.");
+      // --- Real error is logged, never swallowed -----------------------------
+      if (signUpError) {
+        console.error("[auth] signUp.email failed:", signUpError);
+        setError(authErrorMessage(signUpError, SIGNUP_ERROR_MESSAGE));
+        return;
+      }
+
+      if (!data) {
+        console.error("[auth] signUp.email returned no data and no error.");
+        setError(SIGNUP_ERROR_MESSAGE);
         return;
       }
 
       toast.success("Account created successfully! Welcome to BookNook.");
       router.push("/");
       router.refresh();
-    } catch {
-      setError("Could not create your account. Please try again.");
+    } catch (err) {
+      console.error("[auth] signUp.email threw:", err);
+      setError(authErrorMessage(err, SIGNUP_ERROR_MESSAGE));
     } finally {
       setIsSubmitting(false);
     }
@@ -92,28 +122,35 @@ const SignUpPage = () => {
   const handleGoogleSignUp = async () => {
     setError(null);
     setIsGoogleLoading(true);
+
     try {
       const { data, error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/",
+        errorCallbackURL: "/signup",
+        newUserCallbackURL: "/",
+        // We handle the redirect ourselves; don't let the client auto-redirect.
+        disableRedirect: true,
+
       });
 
+      // --- Real error is logged, never swallowed -----------------------------
       if (error) {
-        setError(error.message || "Google sign-in failed. Please try again.");
+        console.error("[auth] signIn.social(google) failed:", error);
+        setError(authErrorMessage(error, GOOGLE_ERROR_MESSAGE));
         return;
       }
 
       if (data?.url) {
-        window.location.href = data.url;
-      } else if (data) {
-        toast.success("You have signed up with Google successfully!");
-        router.push("/");
-        router.refresh();
-      } else {
-        setError("Google sign-in failed. Please try again.");
+        window.location.assign(data.url);
+        return;
       }
-    } catch {
-      setError("Google sign-in failed. Please try again.");
+
+      console.error("[auth] signIn.social(google) returned no URL:", data);
+      setError(GOOGLE_ERROR_MESSAGE);
+    } catch (err) {
+      console.error("[auth] signIn.social(google) threw:", err);
+      setError(authErrorMessage(err, GOOGLE_ERROR_MESSAGE));
     } finally {
       setIsGoogleLoading(false);
     }
@@ -169,6 +206,8 @@ const SignUpPage = () => {
               autoComplete="username"
               placeholder="nusratj"
               className="h-11 rounded-md border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
             />
           </div>
 

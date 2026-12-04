@@ -17,6 +17,27 @@ import { authClient } from "@/lib/auth-client";
 import type { GoogleIconProps } from "@/types";
 
 const ERROR_MESSAGE = "Incorrect email or password. Please try again.";
+const GOOGLE_ERROR_MESSAGE = "Google sign-in failed. Please try again.";
+
+type AuthErrorShape = {
+  message?: unknown;
+  code?: unknown;
+  status?: unknown;
+  statusText?: unknown;
+};
+
+/** Better Auth returns `{ data, error }`; extract the REAL message + log it. */
+function authErrorMessage(error: unknown, fallback: string): string {
+  if (!error) return fallback;
+  if (typeof error === "string") return error.trim() || fallback;
+  if (typeof error === "object") {
+    const e = error as AuthErrorShape;
+    if (typeof e.message === "string" && e.message.trim()) return e.message;
+    if (typeof e.statusText === "string" && e.statusText.trim()) return e.statusText;
+    if (typeof e.code === "string" && e.code.trim()) return `${fallback} (${e.code})`;
+  }
+  return fallback;
+}
 
 function GoogleIcon({ className }: GoogleIconProps) {
   return (
@@ -57,54 +78,66 @@ const LoginPage = () => {
 
     try {
       const { data, error: signInError } = await authClient.signIn.email({
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
       });
 
+      // --- Real error is logged, never swallowed -----------------------------
       if (signInError) {
+        console.error("[auth] signIn.email failed:", signInError);
+        setError(authErrorMessage(signInError, ERROR_MESSAGE));
+        return;
+      }
+
+      if (!data) {
+        console.error("[auth] signIn.email returned no data and no error.");
         setError(ERROR_MESSAGE);
         return;
       }
 
-      if (data) {
-        toast.success("You have signed in successfully.");
-        router.push("/");
-        router.refresh();
-      } else {
-        setError(ERROR_MESSAGE);
-      }
-    } catch {
-      setError("Something went wrong. Please try again later.");
+      toast.success("You have signed in successfully.");
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      console.error("[auth] signIn.email threw:", err);
+      setError(authErrorMessage(err, "Something went wrong. Please try again later."));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleGoogleSignUp = async () => {
+  const handleGoogleSignIn = async () => {
     setError(null);
     setIsGoogleLoading(true);
+
     try {
       const { data, error: googleError } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/",
+        errorCallbackURL: "/login",
+        newUserCallbackURL: "/",
+        // We handle the redirect ourselves; don't let the client auto-redirect.
+        disableRedirect: true,
       });
 
+      // --- Real error is logged, never swallowed -----------------------------
       if (googleError) {
-        setError(googleError.message || "Google sign-in failed. Please try again.");
+        console.error("[auth] signIn.social(google) failed:", googleError);
+        setError(authErrorMessage(googleError, GOOGLE_ERROR_MESSAGE));
         return;
       }
 
       if (data?.url) {
-        window.location.href = data.url;
-      } else if (data) {
-        toast.success("You have signed in successfully.");
-        router.push("/");
-        router.refresh();
-      } else {
-        setError("Google sign-in failed. Please try again.");
+        // Full-page navigation to Google's consent screen.
+        window.location.assign(data.url);
+        return;
       }
-    } catch {
-      setError("Google sign-in failed. Please try again.");
+
+      console.error("[auth] signIn.social(google) returned no URL:", data);
+      setError(GOOGLE_ERROR_MESSAGE);
+    } catch (err) {
+      console.error("[auth] signIn.social(google) threw:", err);
+      setError(authErrorMessage(err, GOOGLE_ERROR_MESSAGE));
     } finally {
       setIsGoogleLoading(false);
     }
@@ -193,7 +226,7 @@ const LoginPage = () => {
           variant="outline"
           disabled={isSubmitting || isGoogleLoading}
           className="h-11 w-full gap-2.5 rounded-md border-gray-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          onClick={handleGoogleSignUp}
+          onClick={handleGoogleSignIn}
         >
           <GoogleIcon className="size-4" />
           {isGoogleLoading ? "Redirecting..." : "Continue with Google"}

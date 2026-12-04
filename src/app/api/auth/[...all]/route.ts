@@ -1,10 +1,10 @@
-
 import { toNextJsHandler } from "better-auth/next-js";
 
 import { auth } from "@/lib/auth";
 
-import type { AuthRouteContext, AuthRouteParams } from "@/types";
-
-export type { AuthRouteContext, AuthRouteParams };
-
-export const { POST, GET } = toNextJsHandler(auth);
+/**
+ * Catch-all Better Auth handler. Covers /api/auth/sign-in/*, /api/auth/sign-up/*,
+ * /api/auth/callback/google, /api/auth/session, etc.
+ * Do NOT add middleware/proxy rules that redirect this path.
+ */
+export const { GET, POST } = toNextJsHandler(auth);

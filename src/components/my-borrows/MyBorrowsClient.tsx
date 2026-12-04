@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
@@ -8,6 +8,7 @@ import { Check } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 import ImageCard from "@/components/shared/ImageCard";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -22,18 +23,24 @@ import { cn } from "@/lib/utils";
 
 import getTokenFormClient from "@/lib/getTokenFormClient";
 
-import type { BorrowRowView } from "@/types";
+import type { Book, BorrowRowView } from "@/types";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_SERVER_URI ||
   process.env.NEXT_LOCAL_SERVER_URI ||
- 
+
   "http://localhost:8000"
 )
   .trim()
   .replace(/\/+$/, "");
 const RETURN_URL = `${API_BASE_URL}/return-book`;
+const ALL_BOOKS_URL = `${API_BASE_URL}/all-books`;
 
+/** Unknown-Book fallback for borrows whose snapshot carries no title. */
+const UNKNOWN_BOOK_TITLE = "Unknown Book";
+
+/** Message shown for borrows whose book was hard-deleted by the owner. */
+const DELETED_BY_OWNER_LABEL = "Deleted by Owner";
 
 const coverTones = [
   "bg-[#A9E5C7]",
@@ -70,6 +77,35 @@ const messageFrom = (data: unknown, fallback: string): string => {
   return fallback;
 };
 
+/* ------------------------------------------------- All Books membership */
+
+/** State of the "is this book still on the shelf?" check. */
+type AllBooksStatus = "loading" | "ready" | "error";
+
+/** Normalize any id-ish value to a trimmed string key. */
+const idKey = (value: unknown): string => String(value ?? "").trim();
+
+/** Stable string id for a book from the All Books list. */
+const bookKey = (book: Book): string => idKey(book._id ?? book.id ?? "");
+
+/**
+ * Flatten a GET /all-books payload into the set of currently existing book ids.
+ * Only the ids are kept; nothing about the books themselves is needed here.
+ */
+const bookIdSetFrom = (data: unknown): Set<string> => {
+  const ids = new Set<string>();
+  if (!Array.isArray(data)) return ids;
+
+  const list = data as unknown[];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const key = bookKey(item as Book);
+    if (key) ids.add(key);
+  }
+
+  return ids;
+};
+
 type MyBorrowsClientProps = {
   initialRows: BorrowRowView[];
 };
@@ -79,9 +115,67 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
   const [borrows, setBorrows] = useState<BorrowRowView[]>(initialRows);
   const [returningId, setReturningId] = useState<string | null>(null);
 
+  // Frontend-only check: ids of books that still exist in the main All Books
+  // list. `null` + "loading"/"error" means "not verified" — never "deleted".
+  const [allBookIds, setAllBookIds] = useState<ReadonlySet<string> | null>(null);
+  const [allBooksStatus, setAllBooksStatus] = useState<AllBooksStatus>("loading");
+
+  // Fetch the main All Books list (or just its ids) alongside the borrower's
+  // list, so we can tell whether each borrowed book still exists.
+  // Same pattern as BookDetailsClient: async effect + `cancelled` flag; no
+  // setState is called synchronously inside the effect
+  // (`react-hooks/set-state-in-effect`).
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadAllBookIds = async () => {
+      try {
+        const token = await getTokenFormClient();
+
+        const headers: Record<string, string> = {};
+        // If a JWT is available, send it; the list stays unverified on failure.
+        if (token) headers.Authorization = `Bearer ${token}`;
+
+        const res = await fetch(ALL_BOOKS_URL, { cache: "no-store", headers });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+
+        const data: unknown = await res.json();
+        if (cancelled) return;
+
+        setAllBookIds(bookIdSetFrom(data));
+        setAllBooksStatus("ready");
+      } catch (err) {
+
+        if (cancelled) return;
+
+        console.error("[MyBorrows] Could not verify books against All Books:", err);
+        // A failed check must NOT mark every borrow as "Deleted by Owner".
+        setAllBookIds(null);
+        setAllBooksStatus("error");
+      }
+    };
+
+    void loadAllBookIds();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /**
+   * True only when the All Books check succeeded AND this borrow's bookId is
+   * no longer present — i.e. the owner hard-deleted the book.
+   */
+  const isBookDeleted = (borrow: BorrowRowView): boolean => {
+    if (allBooksStatus !== "ready" || !allBookIds) return false;
+    return !allBookIds.has(idKey(borrow.bookId));
+  };
+
   // POST /return-book on the external Express API; Bearer JWT required.
-  const handleReturn = async (borrowId: string) => {
+  const handleReturn = async (borrowId: string, bookDeleted = false) => {
     if (!borrowId || returningId) return;
+    // Never return a book the owner has hard-deleted.
+    if (bookDeleted) return;
 
     setReturningId(borrowId);
 
@@ -111,7 +205,7 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
       setBorrows((current) => current.filter((borrow) => borrow.borrowId !== borrowId));
       returnToast();
     } catch (err) {
-      
+
       console.error("[MyBorrows] Could not return book:", err);
       const message =
         err instanceof Error && err.message && err.message !== "Return failed"
@@ -169,6 +263,13 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
         <TableBody>
           {borrows.map((borrow, index) => {
             const isReturning = returningId === borrow.borrowId;
+            // Book was hard-deleted by its owner → no longer in All Books.
+            const bookDeleted = isBookDeleted(borrow);
+            // Still render the borrow snapshot; fall back to "Unknown Book".
+            const title = borrow.title?.trim() || UNKNOWN_BOOK_TITLE;
+            const coverTone = coverTones[index % coverTones.length];
+            // Only link to the book page while the book still exists.
+            const canLinkToBook = !bookDeleted && Boolean(borrow.bookId);
 
             return (
               <TableRow
@@ -176,32 +277,56 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
                 className="border-b border-[#ECEDF2] hover:bg-[#FAFBFD] dark:border-slate-800 dark:hover:bg-slate-900"
               >
                 <TableCell className="w-[80px] py-3 pl-7 pr-2.5">
-                  <Link
-                    href={`/all-books/${borrow.bookId}`}
-                    aria-label={`View details for ${borrow.title}`}
-                    className={cn(
-                      "relative block h-[84px] w-[52px] overflow-hidden rounded-lg",
-                      coverTones[index % coverTones.length]
-                    )}
-                  >
-                    {borrow.cover ? (
-                      <ImageCard src={borrow.cover} alt={`Cover of ${borrow.title}`} />
-                    ) : null}
-                  </Link>
+                  {canLinkToBook ? (
+                    <Link
+                      href={`/all-books/${borrow.bookId}`}
+                      aria-label={`View details for ${title}`}
+                      className={cn(
+                        "relative block h-[84px] w-[52px] overflow-hidden rounded-lg",
+                        coverTone
+                      )}
+                    >
+                      {borrow.cover ? (
+                        <ImageCard src={borrow.cover} alt={`Cover of ${title}`} />
+                      ) : null}
+                    </Link>
+                  ) : (
+                    <div
+                      className={cn(
+                        "relative block h-[84px] w-[52px] overflow-hidden rounded-lg",
+                        coverTone,
+                        bookDeleted && "opacity-60"
+                      )}
+                    >
+                      {borrow.cover ? (
+                        <ImageCard src={borrow.cover} alt={`Cover of ${title}`} />
+                      ) : null}
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell className="py-3 pl-9 pr-4">
-                  <p className="text-[17px] font-bold break-words text-[#131B3F] dark:text-white">
-                    {borrow.bookId ? (
-                      <Link
-                        href={`/all-books/${borrow.bookId}`}
-                        className="transition-colors hover:text-[#3B4EF5] hover:underline hover:underline-offset-4"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[17px] font-bold break-words text-[#131B3F] dark:text-white">
+                      {canLinkToBook ? (
+                        <Link
+                          href={`/all-books/${borrow.bookId}`}
+                          className="transition-colors hover:text-[#3B4EF5] hover:underline hover:underline-offset-4"
+                        >
+                          {title}
+                        </Link>
+                      ) : (
+                        title
+                      )}
+                    </p>
+                    {bookDeleted ? (
+                      <Badge
+                        variant="destructive"
+                        className="border-red-200 bg-red-100 font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-900/30 dark:text-red-300"
                       >
-                        {borrow.title}
-                      </Link>
-                    ) : (
-                      borrow.title
-                    )}
-                  </p>
+                        {DELETED_BY_OWNER_LABEL}
+                      </Badge>
+                    ) : null}
+                  </div>
                 </TableCell>
                 <TableCell className="w-[210px] py-3 text-[15px] text-slate-600 dark:text-slate-300">
                   {borrow.borrowedAtLabel}
@@ -217,16 +342,32 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
                   {borrow.dueAtLabel}
                 </TableCell>
                 <TableCell className="w-[231px] py-3 pr-7">
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      onClick={() => handleReturn(borrow.borrowId)}
-                      disabled={isReturning}
-                      aria-label={`Return ${borrow.title}`}
-                      className="h-12 min-h-12 w-full max-w-[180px] rounded-xl bg-[#151C3D] px-6 text-base font-bold text-white hover:bg-[#202A55] focus-visible:ring-[#151C3D]/30 disabled:opacity-60 dark:bg-white dark:text-[#151C3D] dark:hover:bg-slate-200"
-                    >
-                      {isReturning ? "Returning..." : "Return Book"}
-                    </Button>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex w-full justify-end">
+                      <Button
+                        type="button"
+                        onClick={() => handleReturn(borrow.borrowId, bookDeleted)}
+                        disabled={isReturning || bookDeleted}
+                        aria-label={
+                          bookDeleted
+                            ? `Return unavailable — ${title} was deleted by the owner`
+                            : `Return ${title}`
+                        }
+                        title={
+                          bookDeleted
+                            ? "This book was deleted by the owner and can no longer be returned here."
+                            : undefined
+                        }
+                        className="h-12 min-h-12 w-full max-w-[180px] rounded-xl bg-[#151C3D] px-6 text-base font-bold text-white hover:bg-[#202A55] focus-visible:ring-[#151C3D]/30 disabled:opacity-60 dark:bg-white dark:text-[#151C3D] dark:hover:bg-slate-200"
+                      >
+                        {isReturning ? "Returning..." : "Return Book"}
+                      </Button>
+                    </div>
+                    {bookDeleted ? (
+                      <p className="text-right text-xs font-medium text-[#C0272D] dark:text-red-400">
+                        Return is unavailable for deleted books.
+                      </p>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>
