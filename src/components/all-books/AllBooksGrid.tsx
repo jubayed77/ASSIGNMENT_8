@@ -15,9 +15,11 @@ import type { Book, BookFilter } from "@/types";
 const FILTERS: readonly BookFilter[] = [
   "All",
   "Fiction",
+  "Science Fiction",
   "Science",
   "History",
   "Kids",
+  "Self-help",
   "Others",
 ];
 
@@ -34,6 +36,8 @@ const filterOf = (category?: string): BookFilter => {
   switch ((category ?? "").trim().toLowerCase()) {
     case "fiction":
       return "Fiction";
+    case "science fiction":
+      return "Science Fiction";
     case "science":
       return "Science";
     case "history":
@@ -42,6 +46,8 @@ const filterOf = (category?: string): BookFilter => {
     case "kids":
     case "kid":
       return "Kids";
+    case "self-help":
+      return "Self-help";
     default:
       return "Others";
   }
@@ -49,16 +55,23 @@ const filterOf = (category?: string): BookFilter => {
 
 type AllBooksGridProps = {
   books: Book[];
+  initialCategory?: string;
 };
 
-export default function AllBooksGrid({ books }: AllBooksGridProps) {
-  const [active, setActive] = useState<BookFilter>("All");
+function initialFilter(category = ""): BookFilter {
+  const normalized = category.trim().toLowerCase();
+  if (normalized === "all" || normalized === "") return "All";
+  return FILTERS.find((filter) => filter.toLowerCase() === normalized) ?? filterOf(category);
+}
+
+export default function AllBooksGrid({ books, initialCategory = "" }: AllBooksGridProps) {
+  const [active, setActive] = useState<BookFilter>(() => initialFilter(initialCategory));
 
   const visibleBooks = useMemo(
     () =>
       active === "All"
         ? books
-        : books.filter((book) => filterOf(book.genre ?? book.category) === active),
+        : books.filter((book) => filterOf(book.genre?.trim() || book.category) === active),
     [books, active]
   );
 

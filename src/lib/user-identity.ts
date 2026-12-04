@@ -22,14 +22,23 @@ export type IdentityLike = {
 };
 
 export function normalizeIdentityPart(value?: string | null): string {
-    return (value ?? "").trim().toLowerCase();
+    
+    return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+
+function firstNonEmpty(...values: Array<string | null | undefined>): string {
+    const first = values.find((value): value is string => typeof value === "string" && value.trim() !== "");
+    return first ? normalizeIdentityPart(first) : "";
 }
 
 export function readIdentity(source: IdentityLike | null | undefined): UserIdentity {
     return {
-        name: normalizeIdentityPart(source?.name ?? source?.userName ?? source?.added_by),
-        username: normalizeIdentityPart(source?.username),
-        email: normalizeIdentityPart(source?.email ?? source?.userEmail ?? source?.added_email),
+        name: firstNonEmpty(source?.name, source?.userName, source?.added_by),
+        username: firstNonEmpty(source?.username),
+        
+        
+        email: firstNonEmpty(source?.email, source?.userEmail, source?.added_email),
     };
 }
 
@@ -39,25 +48,18 @@ export function identityKey(identity: IdentityLike | null | undefined): string {
 }
 
 /**
- * Same user? name + email (gmail) must match. username must match too, but
- * a record without a username still matches (not every book/user has one);
- * only a real conflict on both sides rejects.
+ * Same user? EMAIL match is the rule. A book belongs to whoever has the same
+ * (normalized) email — name snapshot and username are NOT required to match,
+ * so a user's data still shows after they change name or username.
+ * Email aliases are honored (`email` / `userEmail` / `added_email`).
+ * An empty email on either side can't prove ownership → no match.
  */
 export function isSameUser(a: IdentityLike | null | undefined, b: IdentityLike | null | undefined): boolean {
     const left = readIdentity(a);
     const right = readIdentity(b);
 
-    // name + email/gmail must always match.
-    if (left.name !== right.name) return false;
-    if (left.email !== right.email) return false;
-
-    // username must match too, but a record WITHOUT a username still matches
-    // (not every book/user has one); only a real conflict on both sides rejects.
-    if (left.username !== "" && right.username !== "" && left.username !== right.username) {
-        return false;
-    }
-
-    return true;
+    if (left.email === "" || right.email === "") return false;
+    return left.email === right.email;
 }
 
 /** Does this stored book belong to `user`? */

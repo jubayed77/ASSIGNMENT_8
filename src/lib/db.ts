@@ -2,12 +2,12 @@
 
 import { MongoClient, type Db } from "mongodb";
 
-const DB_NAME = process.env.MONGODB_DB ?? "BookLibrary";
+const DB_NAME = process.env.MONGODB_DB?.trim() || "BookLibrary";
 
 let clientPromise: Promise<MongoClient> | null = null;
 
 function getConnectionString(): string {
-    const uri = process.env.MONGODB_URL ?? process.env.MONGODB_URI;
+    const uri = process.env.MONGODB_URL?.trim() || process.env.MONGODB_URI?.trim();
     if (!uri) {
         throw new Error(
             "MongoDB is not configured: set MONGODB_URL (or MONGODB_URI) to connect to the database."

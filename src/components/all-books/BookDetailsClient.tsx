@@ -12,9 +12,16 @@ import getTokenFormClient from "@/lib/getTokenFormClient";
 
 import type { Book, BookDetailsClientProps, BorrowRecord } from "@/types";
 
-const BORROW_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/borrow-book`;
-const RETURN_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/return-book`;
-const MY_BORROWS_URL = `${process.env.NEXT_PUBLIC_SERVER_URI}/my-borrows`;
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_SERVER_URI ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000"
+)
+  .trim()
+  .replace(/\/+$/, "");
+const BORROW_URL = `${API_BASE_URL}/borrow-book`;
+const RETURN_URL = `${API_BASE_URL}/return-book`;
+const MY_BORROWS_URL = `${API_BASE_URL}/my-borrows`;
 
 /* --------------------------------------------------------------- helpers */
 
@@ -38,15 +45,20 @@ const borrowButtonLabel = (
 /** Read `message` off an unknown JSON body, if present. */
 const messageFrom = (data: unknown, fallback: string): string => {
   if (data && typeof data === "object" && "message" in data) {
-    return String((data as { message: unknown }).message);
+    const message = (data as { message: unknown }).message;
+    if (message !== undefined && message !== null && message !== "") return String(message);
   }
   return fallback;
 };
 
 /** Read `borrowId` off an unknown JSON body, if present. */
 const borrowIdFrom = (data: unknown): string => {
-  if (data && typeof data === "object" && "borrowId" in data) {
-    return String((data as { borrowId: unknown }).borrowId);
+  if (!data || typeof data !== "object") return "";
+
+  const record = data as Record<string, unknown>;
+  for (const key of ["borrowId", "_id", "id", "insertedId"] as const) {
+    const value = record[key];
+    if (value !== undefined && value !== null && value !== "") return String(value);
   }
   return "";
 };
@@ -88,8 +100,12 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
   const author = book.author?.trim() || "Unknown author";
   const category = book.genre?.trim() || book.category?.trim() || "Others";
   const cover = book.imageUrl?.trim() || book.image?.trim() || "";
-  const addedBy = book.userName?.trim() || book.added_by?.trim() || "BookNook reader";
-  const addedByEmail = book.userEmail?.trim() || "";
+  const addedBy =
+    book.userName?.trim() || book.name?.trim() || book.added_by?.trim() || "BookNook reader";
+  const addedByEmail =
+    book.userEmail?.trim() || book.email?.trim() || book.added_email?.trim() || "";
+
+  const bookId = String(book._id || book.id || id);
 
   const totalCopies = toNumber(book.copies);
   const leftCopies =
@@ -99,7 +115,7 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
       : null);
 
   const email = user?.email?.trim().toLowerCase() || null;
-  const borrowKey = email ? `${id}::${email}` : null;
+  const borrowKey = email ? `${bookId}::${email}` : null;
 
   // Fetch whether this reader already holds a copy (active loan).
   // Uses a `cancelled` flag so a late response can't set state after unmount;
@@ -134,7 +150,7 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
 
         const list = Array.isArray(data) ? (data as BorrowRecord[]) : [];
         const record =
-          list.find((item) => String(item.bookId) === id && item.returned !== true) ?? null;
+          list.find((item) => String(item.bookId) === bookId && item.returned !== true) ?? null;
 
         setMyBorrow({ key: borrowKey, record });
       } catch {
@@ -149,7 +165,7 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
     return () => {
       cancelled = true;
     };
-  }, [borrowKey, email, id]);
+  }, [borrowKey, email, bookId]);
 
   const activeBorrow = myBorrow && myBorrow.key === borrowKey ? myBorrow.record : null;
   const isCheckingBorrow = !!borrowKey && (!myBorrow || myBorrow.key !== borrowKey);
@@ -194,8 +210,8 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
           authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          bookId: id,
-          userEmail: user.email,
+          bookId,
+          userEmail: user.email.trim().toLowerCase(),
           userName: user.name,
         }),
       });
@@ -216,11 +232,11 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
       });
 
       setMyBorrow({
-        key: borrowKey ?? `${id}::${user.email.toLowerCase()}`,
+        key: borrowKey ?? `${bookId}::${user.email.trim().toLowerCase()}`,
         record: {
           _id: borrowIdFrom(data),
-          bookId: id,
-          userEmail: user.email,
+          bookId,
+          userEmail: user.email.trim().toLowerCase(),
           returned: false,
           borrowedAt: new Date().toISOString(),
         },
@@ -240,7 +256,8 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
 
   // POST /return-book on the external Express API; Bearer JWT required.
   const handleReturn = async () => {
-    if (!borrowKey || !activeBorrow?._id || isReturning) return;
+    const borrowId = activeBorrow?._id || activeBorrow?.id;
+    if (!borrowKey || !borrowId || isReturning) return;
 
     setIsReturning(true);
     try {
@@ -258,7 +275,7 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
           "Content-Type": "application/json",
           authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ borrowId: activeBorrow._id }),
+        body: JSON.stringify({ borrowId }),
       });
 
       const data: unknown = await res.json().catch(() => null);

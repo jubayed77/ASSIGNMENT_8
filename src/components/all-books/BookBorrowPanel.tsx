@@ -12,8 +12,8 @@ import getTokenFormClient from "@/lib/getTokenFormClient";
 
 import type { Book, BorrowRecord } from "@/types";
 
-// Same normalization as `@/lib/books` / `MyBorrowsClient`: trim stray
-// whitespace and strip trailing slashes so we never call `//borrow-book`.
+
+
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_SERVER_URI ||
   process.env.NEXT_PUBLIC_API_URL ||
@@ -147,8 +147,13 @@ export default function BookBorrowPanel({
   const borrowInFlight = useRef(false);
   const returnInFlight = useRef(false);
 
-  const addedBy = book.userName?.trim() || book.added_by?.trim() || "BookNook reader";
-  const addedByEmail = book.userEmail?.trim() || "";
+  const addedBy =
+    book.userName?.trim() ||
+    book.name?.trim() ||
+    book.added_by?.trim() ||
+    "BookNook reader";
+  const addedByEmail =
+    book.userEmail?.trim() || book.email?.trim() || book.added_email?.trim() || "";
 
   // POST /borrow-book on the external Express API; Bearer JWT required.
   const handleBorrow = async () => {

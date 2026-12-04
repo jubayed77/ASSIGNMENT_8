@@ -71,7 +71,7 @@ export default function AddBookForm({ user }: AddBookFormProps) {
 
     try {
 
-      // Any signed-in user can add a book; this route checks login, not admin.
+      
       const res = await fetch("/api/books", {
         method: "POST",
         headers: {
@@ -81,10 +81,18 @@ export default function AddBookForm({ user }: AddBookFormProps) {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json().catch(() => null);
+      const data: unknown = await res.json().catch(() => null);
 
       if (!res.ok) {
-        throw new Error(data?.message || "Could not add the book");
+        const messageValue =
+          data && typeof data === "object" && "message" in data
+            ? (data as { message: unknown }).message
+            : null;
+        const message =
+          messageValue !== undefined && messageValue !== null && messageValue !== ""
+            ? String(messageValue)
+            : "";
+        throw new Error(message || "Could not add the book");
       }
 
       toast.success(`Book added by ${user.name || "you"}!`);
@@ -202,7 +210,7 @@ export default function AddBookForm({ user }: AddBookFormProps) {
                     id="copies"
                     name="copies"
                     type="number"
-                    min="1"
+                    min="1" step="1"
                     required
                     defaultValue="1"
                     className={`${fieldClass} h-11`}
@@ -214,13 +222,12 @@ export default function AddBookForm({ user }: AddBookFormProps) {
                     htmlFor="imageUrl"
                     className="text-sm font-semibold text-[#2B2B2B] dark:text-slate-200"
                   >
-                    Image URL <span className="text-[#B4552D] dark:text-orange-400">*</span>
+                    Image URL
                   </Label>
                   <Input
                     id="imageUrl"
                     name="imageUrl"
                     type="url"
-                    required
                     placeholder="https://example.com/image.jpg"
                     className={`${fieldClass} h-11`}
                   />

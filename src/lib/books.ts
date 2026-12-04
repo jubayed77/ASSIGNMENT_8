@@ -1,5 +1,3 @@
-
-
 import type { Book, BorrowRecord } from "@/types";
 
 import getTokenFormServer from "@/lib/getTokenFormServer";
@@ -18,8 +16,18 @@ export const BOOKS_CACHE_TAG = "books";
 
 export const BOOKS_REVALIDATE_SECONDS = 60;
 
-const asBookList = (data: unknown): Book[] =>
-    Array.isArray(data) ? (data as Book[]) : [];
+
+const CACHED = {
+    cache: "force-cache",
+    next: {
+        revalidate: BOOKS_REVALIDATE_SECONDS,
+        tags: [BOOKS_CACHE_TAG],
+    },
+} satisfies RequestInit;
+
+function asList<T>(data: unknown): T[] {
+    return Array.isArray(data) ? (data as T[]) : [];
+}
 
 function publicHeaders(): Record<string, string> {
     return { "Content-Type": "application/json" };
@@ -42,9 +50,6 @@ async function authHeaders(context: string): Promise<Record<string, string>> {
     };
 }
 
-
-
-
 async function safeBodyText(res: Response): Promise<string> {
     try {
         const text = await res.text();
@@ -56,10 +61,8 @@ async function safeBodyText(res: Response): Promise<string> {
 
 /** Options for {@link apiFetchJson} beyond the standard `RequestInit`. */
 type ApiFetchOptions = {
-    
     requireAuth?: boolean;
 };
-
 
 async function apiFetchJson(
     url: string,
@@ -67,7 +70,6 @@ async function apiFetchJson(
     init: RequestInit = {},
     options: ApiFetchOptions = {}
 ): Promise<unknown> {
-    
     const { requireAuth = true } = options;
     const headers = requireAuth ? await authHeaders(context) : publicHeaders();
 
@@ -75,7 +77,6 @@ async function apiFetchJson(
     try {
         res = await fetch(url, {
             ...init,
-            
             headers: { ...headers, ...(init.headers as Record<string, string>) },
         });
     } catch (error) {
@@ -105,60 +106,25 @@ async function apiFetchJson(
 }
 
 export async function getAllBooks(): Promise<Book[]> {
-    const data = await apiFetchJson(
-        `${API_BASE_URL}/all-books`,
-        "GET /all-books",
-        {
-            cache: "force-cache",
-            next: {
-                revalidate: BOOKS_REVALIDATE_SECONDS,
-                tags: [BOOKS_CACHE_TAG],
-            },
-        }
-        // Requires JWT: `apiFetchJson` defaults `requireAuth` to `true`,
-        // adding `Authorization: Bearer …` via `getTokenFormServer()`.
-    );
-    return asBookList(data);
+    // Requires JWT: `apiFetchJson` defaults `requireAuth` to `true`.
+    const data = await apiFetchJson(`${API_BASE_URL}/all-books`, "GET /all-books", CACHED);
+    return asList<Book>(data);
 }
 
+// Public, cached, no token. Shared shape for `/new-arrivals` + `/popular-books`.
+async function fetchPublicCached(path: string, context: string): Promise<Book[]> {
+    const data = await apiFetchJson(`${API_BASE_URL}${path}`, context, CACHED, {
+        requireAuth: false,
+    });
+    return asList<Book>(data);
+}
 
 export async function getNewArrivals(): Promise<Book[]> {
-    const data = await apiFetchJson(
-        `${API_BASE_URL}/new-arrivals`,
-        "GET /new-arrivals",
-        {
-            cache: "force-cache",
-            next: {
-                revalidate: BOOKS_REVALIDATE_SECONDS,
-                tags: [BOOKS_CACHE_TAG],
-            },
-        },
-        { requireAuth: false } // public section: no token
-    );
-    return asBookList(data);
+    return fetchPublicCached("/new-arrivals", "GET /new-arrivals");
 }
 
-/**
- * GET {API}/popular-books — most borrowed titles, cached. PUBLIC endpoint.
- *
- * "Top Most Read Books" / "Popular Books" section. Fetched WITHOUT any
- * `Authorization` header and WITHOUT calling `getTokenFormServer`; only
- * `Content-Type: application/json` is sent. No login / JWT required.
- */
 export async function getPopularBooks(): Promise<Book[]> {
-    const data = await apiFetchJson(
-        `${API_BASE_URL}/popular-books`,
-        "GET /popular-books",
-        {
-            cache: "force-cache",
-            next: {
-                revalidate: BOOKS_REVALIDATE_SECONDS,
-                tags: [BOOKS_CACHE_TAG],
-            },
-        },
-        { requireAuth: false } // public section: no token
-    );
-    return asBookList(data);
+    return fetchPublicCached("/popular-books", "GET /popular-books");
 }
 
 /** Find one book in the public shelf. */
@@ -179,5 +145,5 @@ export async function getBorrowsForEmail(email: string): Promise<BorrowRecord[]>
         cache: "no-store",
     });
 
-    return Array.isArray(data) ? (data as BorrowRecord[]) : [];
+    return asList<BorrowRecord>(data);
 }

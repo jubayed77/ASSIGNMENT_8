@@ -12,7 +12,11 @@ export type AppRoute =
     | "/profile"
     | "/signup";
 
-export type AppRouteHandlerRoute = "/api/auth/[...all]";
+export type AppRouteHandlerRoute =
+    | "/api/auth/[...all]"
+    | "/api/books"
+    | "/api/books/[id]"
+    | "/api/profile/rename";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -24,6 +28,7 @@ export type AppRouteParams = {
     "/api/auth/[...all]": { all: string[] };
     "/api/books": Record<string, never>;
     "/api/books/[id]": { id: string };
+    "/api/profile/rename": Record<string, never>;
     "/login": Record<string, never>;
     "/my-books": Record<string, never>;
     "/my-borrows": Record<string, never>;

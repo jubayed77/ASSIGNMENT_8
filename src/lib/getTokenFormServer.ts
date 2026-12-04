@@ -10,12 +10,8 @@ const getTokenFormServer = async (): Promise<string | null> => {
       headers: await headers(),
     });
 
-    const token = jwtToken?.token;
-    if (!token) {
-      return null;
-    }
-
-    return token;
+    
+    return jwtToken?.token ?? null;
   } catch (error) {
 
     console.error("[getTokenFormServer] Failed to issue JWT:", error);

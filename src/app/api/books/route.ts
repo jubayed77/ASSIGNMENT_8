@@ -29,31 +29,44 @@ export async function POST(request: Request): Promise<NextResponse> {
         return NextResponse.json({ message: "Title and author are required." }, { status: 400 });
     }
 
+    let copies: number | undefined;
+    if (body.copies !== undefined) {
+        const raw = body.copies;
+        const parsed =
+            typeof raw === "number"
+                ? raw
+                : typeof raw === "string" && raw.trim() !== ""
+                  ? Number(raw)
+                  : Number.NaN;
+        if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 1) {
+            return NextResponse.json(
+                { message: "Copies must be a whole number of 1 or more." },
+                { status: 400 }
+            );
+        }
+        copies = parsed;
+    }
+
     const input: AddBookInput = {
         title,
         author,
         category: typeof body.category === "string" ? body.category : undefined,
         imageUrl: typeof body.imageUrl === "string" ? body.imageUrl : undefined,
         description: typeof body.description === "string" ? body.description : undefined,
-        copies:
-            typeof body.copies === "number"
-                ? body.copies
-                : typeof body.copies === "string" && body.copies.trim() !== ""
-                  ? Number(body.copies)
-                  : undefined,
+        copies,
     };
 
     try {
         const book = await addBook(input, identity);
 
-        // A new book can affect public shelves/new arrivals; expire immediately
-        // for the next request instead of waiting for `BOOKS_REVALIDATE_SECONDS`.
+        
+        
         revalidateTag(BOOKS_CACHE_TAG, { expire: 0 });
 
         return NextResponse.json(book, { status: 201 });
     } catch (error) {
-        const message = error instanceof Error ? error.message : "Could not add the book.";
-        return NextResponse.json({ message }, { status: 500 });
+        console.error("[api/books] Could not add book:", error);
+        return NextResponse.json({ message: "Could not add the book." }, { status: 500 });
     }
 }
 
@@ -67,7 +80,7 @@ export async function GET(): Promise<NextResponse> {
         const books = await listBooksForUser(identity);
         return NextResponse.json(books);
     } catch (error) {
-        const message = error instanceof Error ? error.message : "Could not load your books.";
-        return NextResponse.json({ message }, { status: 500 });
+        console.error("[api/books] Could not load books:", error);
+        return NextResponse.json({ message: "Could not load your books." }, { status: 500 });
     }
 }

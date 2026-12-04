@@ -9,16 +9,11 @@ import { BOOKS_CACHE_TAG } from "@/lib/books";
 
 export const dynamic = "force-dynamic";
 
-/**
- * A book changed in our DB. The shared `allBook` collection also backs the
- * public shelf (`/all-books`, `/all-books/[id]`, …) which caches fetches
- * under BOOKS_CACHE_TAG. Expire everything immediately so the next visit
- * re-reads fresh data instead of waiting out BOOKS_REVALIDATE_SECONDS.
- */
+
 function revalidateBookViews(): void {
-    // `{ expire: 0 }`: never serve stale; next request blocks for fresh data.
+    
     revalidateTag(BOOKS_CACHE_TAG, { expire: 0 });
-    // `/all-books` layout covers `/all-books` itself and every `/all-books/[id]`.
+    
     revalidatePath("/all-books", "layout");
     revalidatePath("/my-books");
 }
@@ -55,23 +50,19 @@ export async function PATCH(
                 : typeof raw === "string" && raw.trim() !== ""
                   ? Number(raw)
                   : Number.NaN;
-        if (!Number.isFinite(parsed) || parsed < 0) {
+        if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 0) {
             return NextResponse.json(
-                { message: "Copies must be a number of 0 or more." },
+                { message: "Copies must be a whole number of 0 or more." },
                 { status: 400 }
             );
         }
         copies = parsed;
     }
 
-    const input: UpdateBookInput = {
-        title,
-        author,
-        category: typeof body.category === "string" ? body.category : undefined,
-        imageUrl: typeof body.imageUrl === "string" ? body.imageUrl : undefined,
-        description: typeof body.description === "string" ? body.description : undefined,
-        copies,
-    };
+    const input: UpdateBookInput = { title, author, copies };
+    if (typeof body.category === "string") input.category = body.category;
+    if (typeof body.imageUrl === "string") input.imageUrl = body.imageUrl;
+    if (typeof body.description === "string") input.description = body.description;
 
     const { id } = await params;
 
@@ -83,8 +74,8 @@ export async function PATCH(
         revalidateBookViews();
         return NextResponse.json(book);
     } catch (error) {
-        const message = error instanceof Error ? error.message : "Could not update the book.";
-        return NextResponse.json({ message }, { status: 500 });
+        console.error("[api/books] Could not update book:", error);
+        return NextResponse.json({ message: "Could not update the book." }, { status: 500 });
     }
 }
 
@@ -107,7 +98,7 @@ export async function DELETE(
         revalidateBookViews();
         return NextResponse.json({ ok: true });
     } catch (error) {
-        const message = error instanceof Error ? error.message : "Could not delete the book.";
-        return NextResponse.json({ message }, { status: 500 });
+        console.error("[api/books] Could not delete book:", error);
+        return NextResponse.json({ message: "Could not delete the book." }, { status: 500 });
     }
 }

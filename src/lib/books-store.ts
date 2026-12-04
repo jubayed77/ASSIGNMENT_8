@@ -79,7 +79,7 @@ export async function addBook(input: AddBookInput, identity: UserIdentity): Prom
     const collection = await booksCollection();
 
     const name = identity.name.trim();
-    const email = identity.email.trim();
+    const email = identity.email.trim().toLowerCase();
     const username = identity.username.trim();
     const category = (input.category ?? "Others").trim() || "Others";
     const image = (input.imageUrl ?? "").trim();
@@ -147,7 +147,7 @@ export async function deleteBookForUser(id: string, identity: UserIdentity): Pro
     return result.deletedCount === 1;
 }
 
-/** Coerce a number-or-string DB value to a non-negative integer count. */
+
 function toCount(value: unknown): number {
     const parsed =
         typeof value === "number"
@@ -156,6 +156,36 @@ function toCount(value: unknown): number {
               ? Number(value)
               : NaN;
     return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+}
+
+
+export async function renameUserBooks(identity: UserIdentity, newName: string): Promise<number> {
+    const collection = await booksCollection();
+    const name = newName.trim();
+    if (!name) return 0;
+
+    const docs = await collection.find({}).toArray();
+    const owned = docs.filter((doc) => isSameUser(doc as IdentityLike, identity));
+    if (owned.length === 0) return 0;
+
+    const nameKey = normalizeIdentityPart(name);
+    await Promise.all(
+        owned.map((doc) =>
+            collection.updateOne(
+                { _id: doc._id },
+                {
+                    $set: {
+                        name,
+                        userName: name,
+                        added_by: name,
+                        nameKey,
+                    },
+                }
+            )
+        )
+    );
+
+    return owned.length;
 }
 
 export async function updateBookForUser(
@@ -172,28 +202,36 @@ export async function updateBookForUser(
     if (!doc) return null;
     if (!isSameUser(doc as IdentityLike, identity)) return null;
 
-    const category = (input.category ?? "Others").trim() || "Others";
-    const image = (input.imageUrl ?? "").trim();
-
     const changes: Document = {
         title: input.title.trim(),
         author: input.author.trim(),
-        category,
-        genre: category,
-        image,
-        imageUrl: image,
-        description: (input.description ?? "").trim(),
     };
 
-    if (typeof input.copies === "number" && Number.isFinite(input.copies) && input.copies >= 0) {
-        const newCopies = Math.floor(input.copies);
-        // Currently borrowed copies stay out; available = total - borrowed.
+    
+    
+    if (input.category !== undefined) {
+        const category = input.category.trim() || "Others";
+        changes.category = category;
+        changes.genre = category;
+    }
+    if (input.imageUrl !== undefined) {
+        const image = input.imageUrl.trim();
+        changes.image = image;
+        changes.imageUrl = image;
+    }
+    if (input.description !== undefined) {
+        changes.description = input.description.trim();
+    }
+
+    if (typeof input.copies === "number" && Number.isFinite(input.copies) && Number.isInteger(input.copies) && input.copies >= 0) {
+        const newCopies = input.copies;
+        
         const borrowedOut = toCount(doc.borrowed);
         const left = Math.max(newCopies - borrowedOut, 0);
         changes.copies = newCopies;
-        // Keep availability in sync with total. The borrow panel and the
-        // external API read `copiesLeft`/`leftCopies`, which would otherwise
-        // keep the value written at add time (book stays borrowable at 0).
+        
+        
+        
         changes.copiesLeft = left;
         changes.leftCopies = left;
     }

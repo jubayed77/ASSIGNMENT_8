@@ -142,7 +142,7 @@ export default function AllBooksClient({ books }: AllBooksClientProps) {
                       <span className="truncate">
                         Added by{" "}
                         <span className="font-medium text-slate-500 dark:text-slate-400">
-                          {book.userName?.trim() || book.added_by?.trim() || "BookNook reader"}
+                          {book.userName?.trim() || book.name?.trim() || book.added_by?.trim() || "BookNook reader"}
                         </span>
                       </span>
                     </p>

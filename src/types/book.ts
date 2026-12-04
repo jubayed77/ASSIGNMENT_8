@@ -53,9 +53,11 @@ export type BookId = string;
 export type BookFilter =
     | "All"
     | "Fiction"
+    | "Science Fiction"
     | "Science"
     | "History"
     | "Kids"
+    | "Self-help"
     | "Others";
 
 export type BorrowRecord = {

@@ -57,7 +57,7 @@ const LoginPage = () => {
 
     try {
       const { data, error: signInError } = await authClient.signIn.email({
-        email,
+        email: email.trim(),
         password,
       });
 
@@ -81,6 +81,7 @@ const LoginPage = () => {
   };
 
   const handleGoogleSignUp = async () => {
+    setError(null);
     setIsGoogleLoading(true);
     try {
       const { data, error: googleError } = await authClient.signIn.social({
@@ -89,6 +90,7 @@ const LoginPage = () => {
       });
 
       if (googleError) {
+        setError(googleError.message || "Google sign-in failed. Please try again.");
         return;
       }
 
@@ -98,9 +100,11 @@ const LoginPage = () => {
         toast.success("You have signed in successfully.");
         router.push("/");
         router.refresh();
+      } else {
+        setError("Google sign-in failed. Please try again.");
       }
     } catch {
-
+      setError("Google sign-in failed. Please try again.");
     } finally {
       setIsGoogleLoading(false);
     }
@@ -167,14 +171,6 @@ const LoginPage = () => {
                 setError(null);
               }}
             />
-            <div className="mt-2 flex justify-end">
-              <Link
-                href="/forgot-password"
-                className="inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline dark:text-blue-400"
-              >
-                Forget Password?
-              </Link>
-            </div>
           </div>
 
           <Button

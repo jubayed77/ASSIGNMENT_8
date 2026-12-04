@@ -26,14 +26,15 @@ import type { BorrowRowView } from "@/types";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_SERVER_URI ||
-  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_LOCAL_SERVER_URI ||
+ 
   "http://localhost:8000"
 )
   .trim()
   .replace(/\/+$/, "");
 const RETURN_URL = `${API_BASE_URL}/return-book`;
 
-/** Flat cover colors used when a book has no cover image of its own. */
+
 const coverTones = [
   "bg-[#A9E5C7]",
   "bg-[#F9C6A5]",
@@ -43,9 +44,7 @@ const coverTones = [
   "bg-[#B9D9F2]",
 ];
 
-/* --------------------------------------------------------------- helpers */
 
-/** Success toast shown after returning a book. */
 const returnToast = () =>
   toast.success("Book returned successfully", {
     position: "bottom-left",
@@ -62,10 +61,11 @@ const returnToast = () =>
     },
   });
 
-/** Read `message` off an unknown JSON body, if present. */
+
 const messageFrom = (data: unknown, fallback: string): string => {
   if (data && typeof data === "object" && "message" in data) {
-    return String((data as { message: unknown }).message);
+    const message = (data as { message: unknown }).message;
+    if (message !== undefined && message !== null && message !== "") return String(message);
   }
   return fallback;
 };
@@ -74,17 +74,7 @@ type MyBorrowsClientProps = {
   initialRows: BorrowRowView[];
 };
 
-/* --------------------------------------------------------------- component */
 
-/**
- * Interactive loans table.
- *
- * Rows (including formatted dates) are prepared on the server; returning a
- * book removes its row without a refetch.
- *
- * Responsiveness: `min-w` + scrollable wrapper keep the table readable on
- * mobile; the return button is full tap target (48px).
- */
 export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
   const [borrows, setBorrows] = useState<BorrowRowView[]>(initialRows);
   const [returningId, setReturningId] = useState<string | null>(null);
@@ -121,7 +111,7 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
       setBorrows((current) => current.filter((borrow) => borrow.borrowId !== borrowId));
       returnToast();
     } catch (err) {
-      // FIX: always log the real error for debugging, then show a message.
+      
       console.error("[MyBorrows] Could not return book:", err);
       const message =
         err instanceof Error && err.message && err.message !== "Return failed"

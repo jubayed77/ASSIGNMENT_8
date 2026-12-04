@@ -44,6 +44,7 @@ const SignUpPage = () => {
   const [password, setPassword] = useState("");
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
@@ -53,6 +54,7 @@ const SignUpPage = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(true);
+    setError(null);
 
     const formData = new FormData(event.currentTarget);
     const user = Object.fromEntries(formData.entries()) as SignUpFormData;
@@ -64,15 +66,16 @@ const SignUpPage = () => {
     setIsSubmitting(true);
 
     try {
-      const { data, error } = await authClient.signUp.email({
-        name: user.name,
-        email: user.email,
+      const { data, error: signUpError } = await authClient.signUp.email({
+        name: user.name.trim(),
+        email: user.email.trim(),
         password: user.password,
-        image: user.photoUrl,
+        image: user.photoUrl.trim() || undefined,
         username: user.username?.trim() || undefined,
       });
 
-      if (error || !data) {
+      if (signUpError || !data) {
+        setError(signUpError?.message || "Could not create your account. Please try again.");
         return;
       }
 
@@ -80,13 +83,14 @@ const SignUpPage = () => {
       router.push("/");
       router.refresh();
     } catch {
-
+      setError("Could not create your account. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleGoogleSignUp = async () => {
+    setError(null);
     setIsGoogleLoading(true);
     try {
       const { data, error } = await authClient.signIn.social({
@@ -95,6 +99,7 @@ const SignUpPage = () => {
       });
 
       if (error) {
+        setError(error.message || "Google sign-in failed. Please try again.");
         return;
       }
 
@@ -103,9 +108,12 @@ const SignUpPage = () => {
       } else if (data) {
         toast.success("You have signed up with Google successfully!");
         router.push("/");
+        router.refresh();
+      } else {
+        setError("Google sign-in failed. Please try again.");
       }
     } catch {
-
+      setError("Google sign-in failed. Please try again.");
     } finally {
       setIsGoogleLoading(false);
     }
@@ -126,6 +134,12 @@ const SignUpPage = () => {
         </p>
 
         <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+
+          {error ? (
+            <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-600 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
+              {error}
+            </div>
+          ) : null}
 
           <div>
             <Label htmlFor="name" className="mb-1.5 text-slate-700 dark:text-slate-200">

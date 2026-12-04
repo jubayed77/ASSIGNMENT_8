@@ -155,21 +155,6 @@ export default function Footer() {
           <p className="text-sm text-slate-400">
             © {year} BookNook. All rights reserved.
           </p>
-
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <a
-              href="#"
-              className="inline-flex min-h-11 items-center text-sm text-slate-400 transition-colors duration-200 hover:text-white"
-            >
-              Privacy Policy
-            </a>
-            <a
-              href="#"
-              className="inline-flex min-h-11 items-center text-sm text-slate-400 transition-colors duration-200 hover:text-white"
-            >
-              Terms
-            </a>
-          </div>
         </div>
       </div>
     </footer>

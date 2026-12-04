@@ -96,7 +96,7 @@ async function BookDetailsContent({ id }: { id: string }) {
     return <BookNotFound />;
   }
 
-  // Borrow records are keyed by MongoDB `_id`, not the slug/route parameter.
+  
   const bookId = String(book._id || book.id || id);
 
   let borrow: BorrowRecord | null = null;
@@ -188,12 +188,6 @@ async function BookDetailsContent({ id }: { id: string }) {
   );
 }
 
-/**
- * `/all-books/[id]` page.
- *
- * Padding `px-4 sm:px-6`, centered `max-w-6xl`. Single column on mobile,
- * two-column at `lg`. Data streams in with `Suspense`.
- */
 export default async function BookDetailsPage(props: BookDetailsPageProps) {
   const { id } = await props.params;
 

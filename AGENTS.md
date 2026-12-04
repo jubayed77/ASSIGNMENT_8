@@ -24,7 +24,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - **External Express API** at `NEXT_PUBLIC_SERVER_URI` (separate repo): public shelf `/all-books`, `/new-arrivals`, `/popular-books`, borrow/return, and `POST /add-book` — `src/app/add-Books/page.tsx` calls that external `/add-book` with a Bearer JWT from `getTokenFormClient`, *not* our `/api/books`. `src/lib/books.ts` has cached server-side fetch helpers for this API, but pages currently fetch it client-side directly.
 - **Own MongoDB** (`BookLibrary` DB, collection `allBook` — the same collection the external API writes): local `/api/books` routes → `src/lib/books-store.ts` → `src/lib/db.ts` (lazy client, so `next build` works without a live DB). `my-books` lists/edits/deletes through these.
-- A book belongs to a user by **identity snapshot match** (name + username + email), not a userId — see `src/lib/user-identity.ts`; field aliases like `added_by`/`added_email` are intentional.
+- A book belongs to a user by **email match** (normalized), not a userId — see `src/lib/user-identity.ts` (`isSameUser`); name snapshot/username do **not** need to match, field aliases like `added_by`, `name`/`userName`, `email`/`userEmail`/`added_email` are intentional, and a `""` field doesn't shadow a populated alias.
 
 ## Auth / env
 

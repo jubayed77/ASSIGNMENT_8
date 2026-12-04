@@ -70,7 +70,8 @@ export default function ProfileClient({ initialUser }: ProfileClientProps) {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await authClient.signOut();
+      const { error } = await authClient.signOut();
+      if (error) throw new Error(error.message || "Failed to log out");
       toast.success("Logged out successfully");
       router.push("/login");
       router.refresh();
@@ -93,9 +94,11 @@ export default function ProfileClient({ initialUser }: ProfileClientProps) {
 
     setIsSaving(true);
     try {
+      const nameChanged = trimmedName !== (user.name ?? "").trim();
+
       const { error } = await authClient.updateUser({
         name: trimmedName,
-        image: trimmedImage || undefined,
+        image: trimmedImage || null,
       });
 
       if (error) {
@@ -105,9 +108,43 @@ export default function ProfileClient({ initialUser }: ProfileClientProps) {
 
       setUser((current) =>
         current
-          ? { ...current, name: trimmedName, image: trimmedImage || current.image }
+          ? { ...current, name: trimmedName, image: trimmedImage }
           : current
       );
+
+      
+      
+      
+      
+      if (nameChanged) {
+        let syncOk = false;
+        let syncMessage = "";
+        try {
+          const syncRes = await fetch("/api/profile/rename", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: trimmedName }),
+          });
+          syncOk = syncRes.ok;
+          if (!syncOk) {
+            const data = (await syncRes.json().catch(() => null)) as { message?: string } | null;
+            syncMessage = data?.message ?? "";
+          }
+        } catch {
+          syncOk = false;
+        }
+
+        if (!syncOk) {
+          toast.error(
+            syncMessage
+              ? `Profile name updated, but your books could not be synced: ${syncMessage}`
+              : "Profile name updated, but your books could not be synced. Try again."
+          );
+          router.refresh();
+          return;
+        }
+      }
+
       toast.success("Profile updated");
       setIsEditing(false);
       router.refresh();

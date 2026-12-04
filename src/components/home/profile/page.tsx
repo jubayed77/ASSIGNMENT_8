@@ -30,9 +30,11 @@ export default function UserMenu(_props?: UserMenuProps) {
 
   const handleLogout = async () => {
     try {
-      await authClient.signOut();
+      const { error } = await authClient.signOut();
+      if (error) throw new Error(error.message || "Failed to log out");
       toast.success("Logged out successfully");
       router.push("/login");
+      router.refresh();
     } catch {
       toast.error("Failed to log out");
     }

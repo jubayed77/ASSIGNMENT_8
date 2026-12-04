@@ -30,8 +30,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import getTokenFormClient from "@/lib/getTokenFormClient";
-
 import type { Book } from "@/types";
 
 const covers = [
@@ -131,8 +129,8 @@ export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
     const copiesRaw = editForm.copies.trim();
     if (copiesRaw !== "") {
       const copies = Number(copiesRaw);
-      if (!Number.isFinite(copies) || copies < 0) {
-        setSaveError("Copies must be a number of 0 or more.");
+      if (!Number.isFinite(copies) || !Number.isInteger(copies) || copies < 0) {
+        setSaveError("Copies must be a whole number of 0 or more.");
         return;
       }
       payload.copies = copies;
@@ -142,28 +140,23 @@ export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
     setIsSaving(true);
 
     try {
-      const token = await getTokenFormClient();
-
-      if (!token) {
-        toast.error("Not authenticated");
-        setSaveError("Not authenticated");
-        return;
-      }
-
+      
       const res = await fetch(`/api/books/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          authorization: `Bearer ${token}`,
-        },
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
       const data: unknown = await res.json().catch(() => null);
       if (!res.ok) {
-        const message =
+        const messageValue =
           data && typeof data === "object" && "message" in data
-            ? String((data as { message: unknown }).message)
+            ? (data as { message: unknown }).message
+            : null;
+        const message =
+          messageValue !== undefined && messageValue !== null && messageValue !== ""
+            ? String(messageValue)
             : "";
         throw new Error(message || `Request failed: ${res.status}`);
       }
@@ -174,20 +167,17 @@ export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
       );
       setEditingId(null);
       setSaveError(null);
-      // Re-fetch server components; the API expired the shared books cache,
-      // so /all-books and /all-books/[id] render fresh data next visit.
+      
       router.refresh();
     } catch (error) {
-      // Keep the dialog open with the user's edits so they can retry.
+      
       setSaveError(error instanceof Error ? error.message : "Could not save changes.");
     } finally {
       setIsSaving(false);
     }
   };
 
-  /* ------------------------------------------------ delete dialog actions */
-
-  // DELETE /api/books/[id] (our own API; removes THIS user's book).
+ 
   const handleDelete = async () => {
     if (!pendingDelete) return;
 
@@ -195,34 +185,26 @@ export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
     setIsDeleting(true);
 
     try {
-      const token = await getTokenFormClient();
-
-      // If the JWT is missing/undefined, stop the request.
-      if (!token) {
-        toast.error("Not authenticated");
-        return;
-      }
-
-      // Delete from OUR database; server only removes books matching this user.
+     
       const res = await fetch(`/api/books/${encodeURIComponent(id)}`, {
         method: "DELETE",
-        headers: { authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
       setBooks((current) => current.filter((book) => bookId(book) !== id));
       setPendingDelete(null);
-      // Re-fetch server components; the API expired the shared books cache,
-      // so /all-books and /all-books/[id] render fresh data next visit.
+     
       router.refresh();
     } catch {
-      // Keep the dialog open so the user can retry.
+    
+      toast.error("Could not delete this book. Please try again.");
     } finally {
       setIsDeleting(false);
     }
   };
 
-  /* ------------------------------------------------------------------ view */
+
 
   return (
     <>
@@ -242,7 +224,7 @@ export default function MyBooksClient({ initialBooks }: MyBooksClientProps) {
           </Link>
         </div>
       ) : (
-        // `min-w` + scrollable wrapper keep the table readable on mobile.
+        
         <Table className="min-w-[720px]">
           <TableHeader>
             <TableRow className="hover:bg-transparent">

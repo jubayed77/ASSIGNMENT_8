@@ -39,6 +39,6 @@ export async function getCurrentIdentity(): Promise<UserIdentity | null> {
     return {
         name: user.name.trim(),
         username: user.username.trim(),
-        email: user.email.trim(),
+        email: user.email.trim().toLowerCase(),
     };
 }

@@ -11,12 +11,8 @@ const getTokenFormClient = async (): Promise<string | null> => {
       return null;
     }
 
-    const token = data?.token;
-    if (!token) {
-      return null;
-    }
-
-    return token;
+    
+    return data?.token ?? null;
   } catch (error) {
 
     console.error("[getTokenFormClient] Failed to fetch JWT:", error);

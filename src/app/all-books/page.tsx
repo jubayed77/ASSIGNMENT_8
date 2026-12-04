@@ -4,48 +4,11 @@ import { Suspense } from "react";
 import AllBooksGrid from "@/components/all-books/AllBooksGrid";
 import ReloadButton from "@/components/shared/ReloadButton";
 
-import { cn } from "@/lib/utils";
-
 import { getAllBooks } from "@/lib/books";
 
-import type { AllBooksPageProps, Book, BookFilter } from "@/types";
+import type { AllBooksPageProps, Book } from "@/types";
 
 export const dynamic = "force-dynamic";
-
-const FILTERS: readonly BookFilter[] = [
-  "All",
-  "Fiction",
-  "Science",
-  "History",
-  "Kids",
-  "Others",
-];
-
-function StaticFilterPills() {
-  return (
-    <div
-      role="group"
-      aria-label="Filter books by category"
-      className="mt-7 flex flex-wrap gap-2"
-    >
-      {FILTERS.map((filter) => (
-        <button
-          key={filter}
-          type="button"
-          aria-pressed={filter === "All"}
-          className={cn(
-            "inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-medium transition-colors",
-            filter === "All"
-              ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900"
-              : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-          )}
-        >
-          {filter}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function AllBooksSkeleton() {
   return (
@@ -68,7 +31,7 @@ function AllBooksSkeleton() {
   );
 }
 
-async function AllBooksShelf() {
+async function AllBooksShelf({ category }: { category: string }) {
   let books: Book[] = [];
 
   try {
@@ -82,7 +45,6 @@ async function AllBooksShelf() {
 
     return (
       <>
-        <StaticFilterPills />
         <div className="mt-8">
           <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900">
             <p className="text-base font-semibold text-slate-900 dark:text-white">
@@ -103,10 +65,14 @@ async function AllBooksShelf() {
     );
   }
 
-  return <AllBooksGrid books={books} />;
+  return <AllBooksGrid key={category} books={books} initialCategory={category} />;
 }
 
-export default function AllBooksPage(_props: AllBooksPageProps) {
+export default async function AllBooksPage(props: AllBooksPageProps) {
+  const searchParams = await props.searchParams;
+  const rawCategory = searchParams.category;
+  const category = (typeof rawCategory === "string" ? rawCategory : Array.isArray(rawCategory) ? rawCategory[0] : "")?.trim() ?? "";
+
   return (
     <main className="flex-1 bg-white px-4 py-12 sm:px-6 md:py-16 dark:bg-slate-950">
       <div className="mx-auto w-full max-w-6xl">
@@ -119,15 +85,8 @@ export default function AllBooksPage(_props: AllBooksPageProps) {
           Every book our readers have added.
         </p>
 
-        <Suspense
-          fallback={
-            <>
-              <StaticFilterPills />
-              <AllBooksSkeleton />
-            </>
-          }
-        >
-          <AllBooksShelf />
+        <Suspense fallback={<AllBooksSkeleton />}>
+          <AllBooksShelf category={category} />
         </Suspense>
       </div>
     </main>
