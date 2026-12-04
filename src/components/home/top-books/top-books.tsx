@@ -149,16 +149,6 @@ export function TopBooksSkeleton() {
   );
 }
 
-/* --------------------------------------------------------------- component */
-
-/**
- * Home "Top Books" shelf (a.k.a. "Top Most Read Books" / Popular Books):
- * the six most-borrowed titles.
- *
- * Server Component — reads from `GET /popular-books`. That endpoint is PUBLIC:
- * fetched with no `Authorization` token (see `@/lib/books`). Responsive card
- * grid; graceful error + empty states.
- */
 export default async function TopBooks() {
   let books: Book[] = [];
   let hasError = false;

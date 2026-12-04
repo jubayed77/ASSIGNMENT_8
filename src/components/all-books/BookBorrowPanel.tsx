@@ -106,15 +106,7 @@ type BookBorrowPanelProps = {
   user: BorrowUser;
 };
 
-/* --------------------------------------------------------------- component */
 
-/**
- * Per-reader part of the book page: current loan, copies left and the
- * borrow/return actions. Everything else on the page is server-rendered.
- *
- * Responsiveness: info cards stack on mobile, split at `sm`; action buttons
- * wrap, are full tap targets (48px) and never overflow a 320px screen.
- */
 export default function BookBorrowPanel({
   id,
   book,

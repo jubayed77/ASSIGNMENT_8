@@ -110,6 +110,100 @@ type MyBorrowsClientProps = {
   initialRows: BorrowRowView[];
 };
 
+/* ------------------------------------------------------- Shared pieces */
+
+/** Base classes for the small book cover thumbnail. */
+const COVER_CLASS = "relative block h-[84px] w-[52px] overflow-hidden rounded-lg";
+
+type BorrowCoverProps = {
+  borrow: BorrowRowView;
+  title: string;
+  coverTone: string;
+  bookDeleted: boolean;
+  canLinkToBook: boolean;
+  className?: string;
+};
+
+/** Cover thumbnail; links to the book page only while the book still exists. */
+function BorrowCover({
+  borrow,
+  title,
+  coverTone,
+  bookDeleted,
+  canLinkToBook,
+  className,
+}: BorrowCoverProps) {
+  const classes = cn(
+    COVER_CLASS,
+    coverTone,
+    !canLinkToBook && bookDeleted && "opacity-60",
+    className
+  );
+
+  const image = borrow.cover ? (
+    <ImageCard src={borrow.cover} alt={`Cover of ${title}`} />
+  ) : null;
+
+  if (canLinkToBook) {
+    return (
+      <Link
+        href={`/all-books/${borrow.bookId}`}
+        aria-label={`View details for ${title}`}
+        className={classes}
+      >
+        {image}
+      </Link>
+    );
+  }
+
+  return <div className={classes}>{image}</div>;
+}
+
+/** Classes shared by every "Return Book" button. */
+const RETURN_BUTTON_CLASS =
+  "h-12 min-h-12 w-full max-w-[180px] rounded-xl bg-[#151C3D] px-6 text-base font-bold text-white hover:bg-[#202A55] focus-visible:ring-[#151C3D]/30 disabled:opacity-60 dark:bg-white dark:text-[#151C3D] dark:hover:bg-slate-200";
+
+type ReturnBookButtonProps = {
+  borrowId: string;
+  title: string;
+  isReturning: boolean;
+  bookDeleted: boolean;
+  onReturn: (borrowId: string, bookDeleted: boolean) => void;
+  className?: string;
+};
+
+function ReturnBookButton({
+  borrowId,
+  title,
+  isReturning,
+  bookDeleted,
+  onReturn,
+  className,
+}: ReturnBookButtonProps) {
+  return (
+    <Button
+      type="button"
+      onClick={() => onReturn(borrowId, bookDeleted)}
+      disabled={isReturning || bookDeleted}
+      aria-label={
+        bookDeleted
+          ? `Return unavailable — ${title} was deleted by the owner`
+          : `Return ${title}`
+      }
+      title={
+        bookDeleted
+          ? "This book was deleted by the owner and can no longer be returned here."
+          : undefined
+      }
+      className={cn(RETURN_BUTTON_CLASS, className)}
+    >
+      {isReturning ? "Returning..." : "Return Book"}
+    </Button>
+  );
+}
+
+/** Message shown under a disabled Return button for deleted books. */
+const RETURN_UNAVAILABLE_NOTE = "Return is unavailable for deleted books.";
 
 export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
   const [borrows, setBorrows] = useState<BorrowRowView[]>(initialRows);
@@ -240,73 +334,140 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
   return (
     <div className="mt-10 rounded-2xl border border-[#E5E7EF] bg-white dark:border-slate-800 dark:bg-slate-900">
 
-      <Table className="min-w-[900px]">
-        <TableHeader>
-          <TableRow className="border-b border-[#E9EAF0] bg-[#F8F9FB] hover:bg-[#F8F9FB] dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-900">
-            <TableHead scope="col" className="h-14 w-[80px] pl-7 text-sm font-medium text-slate-500 dark:text-slate-400">
-              Image
-            </TableHead>
-            <TableHead scope="col" className="h-14 pl-9 text-sm font-medium text-slate-500 dark:text-slate-400">
-              Title
-            </TableHead>
-            <TableHead scope="col" className="h-14 w-[210px] text-sm font-medium text-slate-500 dark:text-slate-400">
-              Borrow Date
-            </TableHead>
-            <TableHead scope="col" className="h-14 w-[210px] text-sm font-medium text-slate-500 dark:text-slate-400">
-              Return Date
-            </TableHead>
-            <TableHead scope="col" className="h-14 w-[231px] pr-7">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {borrows.map((borrow, index) => {
-            const isReturning = returningId === borrow.borrowId;
-            // Book was hard-deleted by its owner → no longer in All Books.
-            const bookDeleted = isBookDeleted(borrow);
-            // Still render the borrow snapshot; fall back to "Unknown Book".
-            const title = borrow.title?.trim() || UNKNOWN_BOOK_TITLE;
-            const coverTone = coverTones[index % coverTones.length];
-            // Only link to the book page while the book still exists.
-            const canLinkToBook = !bookDeleted && Boolean(borrow.bookId);
+      {/* Desktop layout (md and up): full table. */}
+      <div className="hidden md:block">
+        <Table className="min-w-[900px]">
+          <TableHeader>
+            <TableRow className="border-b border-[#E9EAF0] bg-[#F8F9FB] hover:bg-[#F8F9FB] dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-900">
+              <TableHead scope="col" className="h-14 w-[80px] pl-7 text-sm font-medium text-slate-500 dark:text-slate-400">
+                Image
+              </TableHead>
+              <TableHead scope="col" className="h-14 pl-9 text-sm font-medium text-slate-500 dark:text-slate-400">
+                Title
+              </TableHead>
+              <TableHead scope="col" className="h-14 w-[210px] text-sm font-medium text-slate-500 dark:text-slate-400">
+                Borrow Date
+              </TableHead>
+              <TableHead scope="col" className="h-14 w-[210px] text-sm font-medium text-slate-500 dark:text-slate-400">
+                Return Date
+              </TableHead>
+              <TableHead scope="col" className="h-14 w-[231px] pr-7">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {borrows.map((borrow, index) => {
+              const isReturning = returningId === borrow.borrowId;
+              // Book was hard-deleted by its owner → no longer in All Books.
+              const bookDeleted = isBookDeleted(borrow);
+              // Still render the borrow snapshot; fall back to "Unknown Book".
+              const title = borrow.title?.trim() || UNKNOWN_BOOK_TITLE;
+              const coverTone = coverTones[index % coverTones.length];
+              // Only link to the book page while the book still exists.
+              const canLinkToBook = !bookDeleted && Boolean(borrow.bookId);
 
-            return (
-              <TableRow
-                key={borrow.borrowId}
-                className="border-b border-[#ECEDF2] hover:bg-[#FAFBFD] dark:border-slate-800 dark:hover:bg-slate-900"
-              >
-                <TableCell className="w-[80px] py-3 pl-7 pr-2.5">
-                  {canLinkToBook ? (
-                    <Link
-                      href={`/all-books/${borrow.bookId}`}
-                      aria-label={`View details for ${title}`}
-                      className={cn(
-                        "relative block h-[84px] w-[52px] overflow-hidden rounded-lg",
-                        coverTone
-                      )}
-                    >
-                      {borrow.cover ? (
-                        <ImageCard src={borrow.cover} alt={`Cover of ${title}`} />
-                      ) : null}
-                    </Link>
-                  ) : (
-                    <div
-                      className={cn(
-                        "relative block h-[84px] w-[52px] overflow-hidden rounded-lg",
-                        coverTone,
-                        bookDeleted && "opacity-60"
-                      )}
-                    >
-                      {borrow.cover ? (
-                        <ImageCard src={borrow.cover} alt={`Cover of ${title}`} />
+              return (
+                <TableRow
+                  key={borrow.borrowId}
+                  className="border-b border-[#ECEDF2] hover:bg-[#FAFBFD] dark:border-slate-800 dark:hover:bg-slate-900"
+                >
+                  <TableCell className="w-[80px] py-3 pl-7 pr-2.5">
+                    <BorrowCover
+                      borrow={borrow}
+                      title={title}
+                      coverTone={coverTone}
+                      bookDeleted={bookDeleted}
+                      canLinkToBook={canLinkToBook}
+                    />
+                  </TableCell>
+                  <TableCell className="py-3 pl-9 pr-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-[17px] font-bold break-words text-[#131B3F] dark:text-white">
+                        {canLinkToBook ? (
+                          <Link
+                            href={`/all-books/${borrow.bookId}`}
+                            className="transition-colors hover:text-[#3B4EF5] hover:underline hover:underline-offset-4"
+                          >
+                            {title}
+                          </Link>
+                        ) : (
+                          title
+                        )}
+                      </p>
+                      {bookDeleted ? (
+                        <Badge
+                          variant="destructive"
+                          className="border-red-200 bg-red-100 font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-900/30 dark:text-red-300"
+                        >
+                          {DELETED_BY_OWNER_LABEL}
+                        </Badge>
                       ) : null}
                     </div>
-                  )}
-                </TableCell>
-                <TableCell className="py-3 pl-9 pr-4">
+                  </TableCell>
+                  <TableCell className="w-[210px] py-3 text-[15px] text-slate-600 dark:text-slate-300">
+                    {borrow.borrowedAtLabel}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      "w-[210px] py-3 text-[15px]",
+                      borrow.overdue
+                        ? "font-medium text-[#C0272D] dark:text-red-400"
+                        : "text-slate-600 dark:text-slate-300"
+                    )}
+                  >
+                    {borrow.dueAtLabel}
+                  </TableCell>
+                  <TableCell className="w-[231px] py-3 pr-7">
+                    <div className="flex flex-col items-end gap-1.5">
+                      <div className="flex w-full justify-end">
+                        <ReturnBookButton
+                          borrowId={borrow.borrowId}
+                          title={title}
+                          isReturning={isReturning}
+                          bookDeleted={bookDeleted}
+                          onReturn={handleReturn}
+                        />
+                      </div>
+                      {bookDeleted ? (
+                        <p className="text-right text-xs font-medium text-[#C0272D] dark:text-red-400">
+                          {RETURN_UNAVAILABLE_NOTE}
+                        </p>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Mobile layout (below md): stacked cards, nothing forced off-screen. */}
+      <ul className="divide-y divide-[#ECEDF2] md:hidden dark:divide-slate-800" aria-label="Your borrowed books">
+        {borrows.map((borrow, index) => {
+          const isReturning = returningId === borrow.borrowId;
+          // Book was hard-deleted by its owner → no longer in All Books.
+          const bookDeleted = isBookDeleted(borrow);
+          // Still render the borrow snapshot; fall back to "Unknown Book".
+          const title = borrow.title?.trim() || UNKNOWN_BOOK_TITLE;
+          const coverTone = coverTones[index % coverTones.length];
+          // Only link to the book page while the book still exists.
+          const canLinkToBook = !bookDeleted && Boolean(borrow.bookId);
+
+          return (
+            <li key={borrow.borrowId} className="px-4 py-4">
+              <div className="flex items-start gap-3">
+                <BorrowCover
+                  borrow={borrow}
+                  title={title}
+                  coverTone={coverTone}
+                  bookDeleted={bookDeleted}
+                  canLinkToBook={canLinkToBook}
+                />
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[17px] font-bold break-words text-[#131B3F] dark:text-white">
+                    <p className="text-base font-bold break-words text-[#131B3F] dark:text-white">
                       {canLinkToBook ? (
                         <Link
                           href={`/all-books/${borrow.bookId}`}
@@ -327,54 +488,52 @@ export default function MyBorrowsClient({ initialRows }: MyBorrowsClientProps) {
                       </Badge>
                     ) : null}
                   </div>
-                </TableCell>
-                <TableCell className="w-[210px] py-3 text-[15px] text-slate-600 dark:text-slate-300">
-                  {borrow.borrowedAtLabel}
-                </TableCell>
-                <TableCell
-                  className={cn(
-                    "w-[210px] py-3 text-[15px]",
-                    borrow.overdue
-                      ? "font-medium text-[#C0272D] dark:text-red-400"
-                      : "text-slate-600 dark:text-slate-300"
-                  )}
-                >
-                  {borrow.dueAtLabel}
-                </TableCell>
-                <TableCell className="w-[231px] py-3 pr-7">
-                  <div className="flex flex-col items-end gap-1.5">
-                    <div className="flex w-full justify-end">
-                      <Button
-                        type="button"
-                        onClick={() => handleReturn(borrow.borrowId, bookDeleted)}
-                        disabled={isReturning || bookDeleted}
-                        aria-label={
-                          bookDeleted
-                            ? `Return unavailable — ${title} was deleted by the owner`
-                            : `Return ${title}`
-                        }
-                        title={
-                          bookDeleted
-                            ? "This book was deleted by the owner and can no longer be returned here."
-                            : undefined
-                        }
-                        className="h-12 min-h-12 w-full max-w-[180px] rounded-xl bg-[#151C3D] px-6 text-base font-bold text-white hover:bg-[#202A55] focus-visible:ring-[#151C3D]/30 disabled:opacity-60 dark:bg-white dark:text-[#151C3D] dark:hover:bg-slate-200"
-                      >
-                        {isReturning ? "Returning..." : "Return Book"}
-                      </Button>
-                    </div>
-                    {bookDeleted ? (
-                      <p className="text-right text-xs font-medium text-[#C0272D] dark:text-red-400">
-                        Return is unavailable for deleted books.
-                      </p>
-                    ) : null}
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                </div>
+              </div>
+
+              <dl className="mt-3 grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-[#F8F9FB] px-3 py-2 dark:bg-slate-800">
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Borrow Date
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-[#131B3F] dark:text-white">
+                    {borrow.borrowedAtLabel}
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-[#F8F9FB] px-3 py-2 dark:bg-slate-800">
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Return Date
+                  </dt>
+                  <dd
+                    className={cn(
+                      "mt-0.5 text-sm font-semibold",
+                      borrow.overdue
+                        ? "text-[#C0272D] dark:text-red-400"
+                        : "text-[#131B3F] dark:text-white"
+                    )}
+                  >
+                    {borrow.dueAtLabel}
+                  </dd>
+                </div>
+              </dl>
+
+              <ReturnBookButton
+                borrowId={borrow.borrowId}
+                title={title}
+                isReturning={isReturning}
+                bookDeleted={bookDeleted}
+                onReturn={handleReturn}
+                className="mt-3 max-w-none"
+              />
+              {bookDeleted ? (
+                <p className="mt-1.5 text-xs font-medium text-[#C0272D] dark:text-red-400">
+                  {RETURN_UNAVAILABLE_NOTE}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

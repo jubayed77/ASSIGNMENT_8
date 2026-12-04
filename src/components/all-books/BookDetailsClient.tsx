@@ -117,9 +117,7 @@ export default function BookDetailsClient({ id, book: initialBook }: BookDetails
   const email = user?.email?.trim().toLowerCase() || null;
   const borrowKey = email ? `${bookId}::${email}` : null;
 
-  // Fetch whether this reader already holds a copy (active loan).
-  // Uses a `cancelled` flag so a late response can't set state after unmount;
-  // no setState is called synchronously inside the effect.
+
   useEffect(() => {
     if (!borrowKey || !email) return;
 
